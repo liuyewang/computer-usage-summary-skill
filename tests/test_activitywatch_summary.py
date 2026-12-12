@@ -61,6 +61,24 @@ class ActivityWatchSummaryTests(unittest.TestCase):
         self.assertEqual(result["coverage_seconds"], 43200.0)
         self.assertLessEqual(result["active_seconds"] + result["afk_seconds"], 86400.0)
 
+    def test_overlapping_same_page_is_counted_once_in_all_aggregates(self):
+        windows = [
+            self.event(self.start, 60, {"app": "Google Chrome", "title": "Example"}),
+            self.event(self.start + dt.timedelta(seconds=30), 60,
+                       {"app": "Google Chrome", "title": "Example"}),
+        ]
+        result = SUMMARY.summarize_period(
+            windows, [self.event(self.start, 90, {"status": "not-afk"})],
+            self.start, self.end, self.timezone, "Asia/Singapore",
+        )
+
+        self.assertEqual(result["active_seconds"], 90.0)
+        self.assertEqual(result["apps"][0]["active_seconds"], 90.0)
+        self.assertEqual(result["browser_pages"][0]["active_seconds"], 90.0)
+        self.assertEqual(sum(result["category_totals"].values()), 90.0)
+        self.assertEqual(sum(row["active_seconds"] for row in result["timeline"]), 90.0)
+        self.assertEqual(result["apps"][0]["foreground_sessions"], 1)
+
     def test_summarize_period_displays_local_timezone(self):
         afk_events = [self.event(self.start, 60, {"status": "not-afk"})]
         window_events = [self.event(self.start, 60, {"app": "Code", "title": "project"})]
@@ -77,6 +95,51 @@ class ActivityWatchSummaryTests(unittest.TestCase):
         self.assertEqual(result["timezone"], "Asia/Singapore")
         self.assertEqual(result["range_start"], "2026-08-03T00:00:00+08:00")
         self.assertEqual(result["timeline"][0]["start"], "2026-08-03T00:00:00+08:00")
+
+    def test_overlap_union_respects_midnight_afk_and_missing_coverage(self):
+        windows = [
+            self.event(self.start - dt.timedelta(seconds=30), 120,
+                       {"app": "Google Chrome", "title": "Example"}),
+            self.event(self.start + dt.timedelta(seconds=30), 120,
+                       {"app": "Google Chrome", "title": "Example"}),
+        ]
+        afk = [
+            self.event(self.start, 60, {"status": "not-afk"}),
+            self.event(self.start + dt.timedelta(seconds=60), 30, {"status": "afk"}),
+            self.event(self.start + dt.timedelta(seconds=90), 30, {"status": "not-afk"}),
+        ]
+        for events in (windows, list(reversed(windows)), windows + windows):
+            with self.subTest(events=len(events), first=events[0]["timestamp"]):
+                result = SUMMARY.summarize_period(
+                    events, afk, self.start, self.end, self.timezone, "Asia/Singapore"
+                )
+                self.assertEqual(result["apps"][0]["active_seconds"], 90.0)
+                self.assertEqual(result["browser_pages"][0]["active_seconds"], 90.0)
+                self.assertEqual(result["afk_seconds"], 30.0)
+                self.assertEqual(result["coverage_seconds"], 120.0)
+                self.assertEqual(result["untracked_seconds"], 86280.0)
+                self.assertEqual(result["timeline"][0]["start"], result["range_start"])
+
+    def test_title_free_tables_and_url_redaction_do_not_expose_title_canaries(self):
+        # Synthetic canaries only; ordinary titles are deliberately local-only,
+        # not promised to be completely anonymized in timeline/browser reports.
+        windows = [self.event(self.start, 60, {
+            "app": "Google Chrome", "title": "PRIVATE_CANARY https://example.com/TOKEN_CANARY"
+        })]
+        result = SUMMARY.summarize_period(
+            windows, [self.event(self.start, 60, {"status": "not-afk"})],
+            self.start, self.end, self.timezone, "Asia/Singapore",
+        )
+        self.assertEqual(result["timeline"][0]["title"], "[URL omitted]")
+        plain = SUMMARY.summarize_period(
+            [self.event(self.start, 60, {"app": "Code", "title": "PRIVATE_CANARY"})],
+            [self.event(self.start, 60, {"status": "not-afk"})],
+            self.start, self.end, self.timezone, "Asia/Singapore",
+        )
+        for fmt in ("markdown", "csv", "tsv"):
+            for table in ("apps", "daily"):
+                self.assertNotIn("PRIVATE_CANARY", SUMMARY.render_table(plain, fmt, table))
+            self.assertNotIn("TOKEN_CANARY", SUMMARY.render_table(result, fmt, "timeline"))
 
     def test_system_timezone_takes_precedence_over_tz_environment(self):
         with mock.patch.dict(os.environ, {"TZ": "UTC"}), mock.patch.object(

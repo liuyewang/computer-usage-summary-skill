@@ -94,6 +94,22 @@ class DoctorTests(unittest.TestCase):
         self.assertIn("项目词表无法解析", doctor.render(data))
         self.assertTrue(any("projects.json" in step for step in data["next_steps"]))
 
+    def test_unknown_config_key_is_reported(self):
+        payload = '{"timezone":"Asia/Shanghai","typo_key":1}'
+        with (
+            mock.patch.object(doctor, "_get", side_effect=fake_get(buckets())),
+            mock.patch.object(doctor.platform, "system", return_value="Darwin"),
+            mock.patch.object(doctor.os.path, "isdir", return_value=True),
+            mock.patch.object(doctor.os.path, "exists", return_value=False),
+            mock.patch.object(doctor.os.path, "isfile", return_value=True),
+            mock.patch.object(
+                doctor, "open", mock.mock_open(read_data=payload), create=True
+            ),
+        ):
+            data = doctor.collect(now=NOW, requested_zone="Asia/Shanghai")
+        self.assertFalse(data["ok"])
+        self.assertIn("typo_key", doctor.render(data))
+
     def test_screen_time_probe_never_reads_contents(self):
         data = self.collect(fake_get(buckets()), exists=True, readable=True)
         checks = {c["id"]: c for c in data["checks"]}

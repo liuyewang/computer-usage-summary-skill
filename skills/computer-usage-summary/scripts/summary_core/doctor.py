@@ -166,6 +166,17 @@ def collect(now=None, hostname=None, requested_zone=None):
                 isinstance(v, list) for v in terms.values()
             ):
                 raise ValueError("project_terms 必须是 项目名 → 关键词数组")
+            known = {
+                "timezone",
+                "project_terms",
+                "project_aliases",
+                "matter_summary",
+                "deny_apps",
+                "deny_domains",
+            }
+            extra = sorted(set(data) - known)
+            if extra:
+                raise ValueError("未知字段 " + "、".join(extra))
             checks.append(
                 {
                     "id": "config",

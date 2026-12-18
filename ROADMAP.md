@@ -15,9 +15,8 @@
 
 ## Next
 
-- LobeHub listing (skills.sh, ClawHub, Cursor Directory, HOL Registry, SkillsMP
-  and Awesome Codex Plugins already list or mirror this repository; mirrors pick
-  up `main` automatically and ClawHub is pushed per release).
+- LobeHub listing (skills.sh and ClawHub are live; Cursor Directory and SkillsMP
+  mirror public skill repositories automatically).
 - English-first setup walkthroughs for Windows and Linux with pinned
   ActivityWatch installs (macOS is verified today; other systems are best-effort).
 - More rule-based `matter` gist patterns and per-project attribution suggestions

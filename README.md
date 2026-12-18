@@ -66,11 +66,10 @@ $skill-installer install https://github.com/liuyewang/computer-usage-summary-ski
 ```
 
 Start a new agent session after installing so the skill metadata is discovered.
-Also listed or mirrored from this repository: skills.sh, ClawHub
-(`npx clawhub@latest install @liuyewang/computer-usage-summary`), Cursor
-Directory, HOL Registry, SkillsMP and Awesome Codex Plugins. Mirrors pick up
-the latest `main` automatically; ClawHub releases are pushed by the maintainer.
-LobeHub is not listed yet — see [ROADMAP.md](ROADMAP.md).
+Also listed on skills.sh and ClawHub
+(`npx clawhub@latest install @liuyewang/computer-usage-summary`); some
+directories (Cursor Directory, SkillsMP) mirror public skill repositories
+automatically. LobeHub is not listed yet — see [ROADMAP.md](ROADMAP.md).
 
 ### Requirements
 

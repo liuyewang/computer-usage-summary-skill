@@ -1,4 +1,4 @@
 interface:
-  display_name: "Computer Usage Summary"
-  short_description: "Local daily, weekly and monthly activity reviews"
-  default_prompt: "Use $computer-usage-summary to summarize my recent Mac activity in local-time copyable tables, including daily work, apps, and foreground browser pages."
+  display_name: "电脑使用复盘"
+  short_description: "本机 ActivityWatch 每日/每周复盘：时间账单、事项与项目归因（本地处理）"
+  default_prompt: "用 $computer-usage-summary 给我做今天的电脑使用复盘；第一次用先给上手卡片，跳过安装说清楚缺什么。"

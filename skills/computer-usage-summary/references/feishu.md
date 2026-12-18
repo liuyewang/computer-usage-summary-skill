@@ -28,6 +28,7 @@ python3 scripts/feishu.py disable
 4. 只新增当天表页，不覆盖、不追加、不删除。已有同日期页时停止。成功以同一身份逐行回读一致为准。部分成功、超时或读回失败时先核对实际工作簿，不自动重试。跨日补录按天分别确认。
 5. 重写已有日期页只能由用户在明确选项里选定后走外层：先用 `lark-cli --profile PROFILE --as user sheets +sheet-delete --url URL --sheet-name '12月5' --dry-run` 核对目标，再带 `--yes` 删除并用 `+workbook-info` 确认该页已不存在，然后按第 2–3 步重新 preview → 确认 → upload；`feishu.py` 本身永远不删、不覆盖。
 6. confirm 值是 state、profile、url 与含 rows 的整张 sheet 的哈希；改动 skill 代码（例如账单文案、事项规则）或私人配置后旧 confirm 全部失效，必须重新 preview 并让用户确认新预览。
+7. 当天页：当天还没结束就上传会冻结在生成时刻（表头带「截止 HH:MM」），之后补全天只能走第 5 步删页重写；除非用户明确要部分日，等当天结束再写。已写入的部分日要在回复里说明截止时刻，并给出「收工后刷新今天」的下一步。
 
 Feishu is off by default. Only the user may enable it interactively. Never treat a summary, a configured workbook, or past consent as permission to upload. Preview the exact daily projection and destination and obtain fresh approval before each write. Never use a fallback writer.
 
@@ -39,5 +40,6 @@ Feishu is off by default. Only the user may enable it interactively. Never treat
 - 批量 **本地** 草稿用 `python3 scripts/activitywatch_summary.py --review --start YYYY-MM-DD --end YYYY-MM-DD --format json`，查看每个 `days[].ledger`。单日同版式离线检查可用 `python3 scripts/activitywatch_summary.py --review --date YYYY-MM-DD --format json | python3 scripts/feishu.py draft`，不开启也不联网访问飞书。
 - 正式补录按天重新生成单日 JSON，同一份输入先 preview，获得当前预览的明确确认后再 upload。遇到已有表页跳过，任何不确定回执先核查。禁止以定时任务、循环或旧仓库脚本批量写入。
 - 批量时把每天的 `{sheet: {file, confirm}}` 记在私人临时文件里，只向用户要一次确认；逐日 upload 仍喂同一份日 JSON。preview 之后如果改了 skill 代码或私人配置，旧 confirm 全部作废，重新 preview 并再次确认。
+- 连续多天补录时，单日 preview+upload（写入加回读）约 15–30 秒，十几张会超过前台 600 秒上限：把整批脚本放到后台进程并落日志文件，用后台等待工具收尾，不要因为超时重跑（已写入的日期页会让重跑停在「Date sheet already exists」）。
 - 用户明确授权改写多天并声明无需逐日确认时，仍按同一流程跑 preview 并用 confirm 值上传，只是不再停下来等确认：① 对每个目标日期页先 `+sheet-delete --dry-run` 核对再 `--yes` 删除，用 `+workbook-info` 确认整段日期页已不存在；② 用当前代码重新生成每天的单日 `--review --format json`；③ 逐个 preview 并把 confirm 记入私人文件；④ 逐日 upload，每个回执必须 `verified: true`；⑤ 最后 `+workbook-info` 列页签并 `+table-get` 抽查表头首行与结论区。中途改了账单代码或配置，回到 ② 重来。
 - 开口承诺写表或跑 preview 之前先运行 `python3 scripts/feishu.py status`：返回 `disabled` 时停止，把 enable 命令原样交给用户本人执行，不预览、不问确认、不替用户改开关文件；`lark-cli auth status` 里 user 身份为空或 ok=false 时同理，先让用户本人完成设备流授权。

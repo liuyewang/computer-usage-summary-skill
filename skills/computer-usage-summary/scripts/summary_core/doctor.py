@@ -1,0 +1,199 @@
+"""Local preflight self-check: is ActivityWatch installed, running and fresh?
+
+Read-only. Never reads the Screen Time database contents; only checks whether
+the file exists and is readable. Does not install or restart anything.
+"""
+
+import datetime as dt
+import json
+import os
+import platform
+import sys
+import time
+import urllib.request
+
+from .intervals import resolve_timezone
+from .models import format_duration
+
+API = "http://127.0.0.1:5600/api/0"
+STALE_SECONDS = 600
+SCREEN_TIME = os.path.expanduser(
+    "~/Library/Application Support/Knowledge/knowledgeC.db"
+)
+
+
+def _get(path, timeout=4.0):
+    with urllib.request.urlopen(API + path, timeout=timeout) as response:
+        return json.load(response)
+
+
+def _age(meta, now):
+    stamp = meta.get("last_updated")
+    if not stamp:
+        return None
+    parsed = dt.datetime.fromisoformat(stamp).timestamp()
+    return now - parsed
+
+
+def collect(now=None, hostname=None, requested_zone=None):
+    now = time.time() if now is None else now
+    checks = []
+    steps = []
+    os_name = platform.system()
+
+    if os_name == "Darwin":
+        app = "/Applications/ActivityWatch.app"
+        exists = os.path.isdir(app)
+        checks.append(
+            {
+                "id": "app",
+                "status": "ok" if exists else "fail",
+                "detail": f"{app} {'存在' if exists else '未安装'}",
+            }
+        )
+        if not exists:
+            steps.append("brew install --cask activitywatch")
+    else:
+        checks.append(
+            {
+                "id": "app",
+                "status": "info",
+                "detail": f"{os_name} 平台：请从 https://activitywatch.net 安装 ActivityWatch",
+            }
+        )
+
+    info = None
+    try:
+        info = _get("/info")
+        checks.append(
+            {
+                "id": "server",
+                "status": "ok",
+                "detail": f"{API} 可达 · 版本 {info.get('version', '未知')} · 主机 {info.get('hostname', '未知')}",
+            }
+        )
+    except Exception:
+        checks.append(
+            {"id": "server", "status": "fail", "detail": f"{API} 不可达"}
+        )
+        steps.append("open -a ActivityWatch" if os_name == "Darwin" else "启动 ActivityWatch")
+        steps.append("系统设置 → 隐私与安全性 → 辅助功能 中允许 ActivityWatch")
+        steps.append("首次安装或重启后等待 2 分钟，再运行一次 --doctor")
+
+    buckets = {}
+    if info is not None:
+        try:
+            buckets = _get("/buckets/")
+        except Exception:
+            buckets = {}
+        host = hostname or info.get("hostname")
+        kinds = {}
+        for bid, meta in buckets.items():
+            if isinstance(meta, dict) and meta.get("hostname") == host:
+                kinds.setdefault(meta.get("type"), []).append(bid)
+        window = kinds.get("currentwindow", [])
+        afk = kinds.get("afkstatus", [])
+        missing = [k for k, v in (("window", window), ("afk", afk)) if not v]
+        checks.append(
+            {
+                "id": "buckets",
+                "status": "ok" if not missing else "fail",
+                "detail": (
+                    "、".join(window + afk)
+                    if not missing
+                    else f"缺少 {'/'.join(missing)} 桶（主机 {host}）"
+                ),
+            }
+        )
+        if missing:
+            steps.append("确认 ActivityWatch 的 window 与 AFK watcher 正在运行（菜单栏图标）")
+        for kind, ids in (("window", window), ("afk", afk)):
+            for bid in ids:
+                age = _age(buckets[bid], now)
+                if age is None:
+                    checks.append(
+                        {"id": f"fresh-{kind}", "status": "warn", "detail": f"{bid} 无 last_updated"}
+                    )
+                    continue
+                if age > STALE_SECONDS or age < -120:
+                    checks.append(
+                        {
+                            "id": f"fresh-{kind}",
+                            "status": "fail",
+                            "detail": f"{bid} 最新事件 {format_duration(max(0, age))} 前（超过 10 分钟未更新）",
+                        }
+                    )
+                    steps.append("open -a ActivityWatch 重启监测器，并确认登录项中有 ActivityWatch")
+                else:
+                    checks.append(
+                        {
+                            "id": f"fresh-{kind}",
+                            "status": "ok",
+                            "detail": f"{bid} 最新事件 {age:.1f} 分钟前",
+                        }
+                    )
+        if not buckets:
+            checks.append({"id": "buckets", "status": "fail", "detail": "无法读取数据桶列表"})
+
+    if os_name == "Darwin":
+        if os.path.exists(SCREEN_TIME):
+            readable = os.access(SCREEN_TIME, os.R_OK)
+            checks.append(
+                {
+                    "id": "screentime",
+                    "status": "info",
+                    "detail": "Screen Time 数据库存在且可读（仅探测，不读取内容）"
+                    if readable
+                    else "Screen Time 数据库存在但不可读（需「完全磁盘访问权限」，试用模式未启用）",
+                }
+            )
+        else:
+            checks.append({"id": "screentime", "status": "info", "detail": "未找到 Screen Time 数据库"})
+
+    ok = all(c["status"] != "fail" for c in checks)
+    timezone, name = resolve_timezone(requested_zone)
+    return {
+        "ok": ok,
+        "checked_at": dt.datetime.fromtimestamp(now, timezone).isoformat(),
+        "timezone": name,
+        "platform": os_name,
+        "checks": checks,
+        "next_steps": steps,
+    }
+
+
+def render(data, fmt="markdown"):
+    if fmt == "json":
+        return json.dumps(data, ensure_ascii=False, indent=2)
+    lines = [f"ActivityWatch 自检 · {data['checked_at'][:16].replace('T', ' ')} ({data['timezone']})"]
+    marks = {"ok": "OK", "fail": "FAIL", "warn": "WARN", "info": "INFO"}
+    for check in data["checks"]:
+        lines.append(f"[{marks.get(check['status'], check['status'])}] {check['detail']}")
+    lines.append("结论：" + ("OK，正在记录" if data["ok"] else "未通过，见下方下一步"))
+    for step in data["next_steps"]:
+        lines.append(f"- 下一步：{step}")
+    return "\n".join(lines) + "\n"
+
+
+def _preferred_zone(args):
+    from .review import _load
+
+    path = os.path.expanduser("~/.config/computer-usage-summary/projects.json")
+    config = _load(path, None) if os.path.isfile(path) else {}
+    if getattr(args, "config", None):
+        extra = _load(args.config, None)
+        if isinstance(extra, dict):
+            config.update(extra)
+    value = config.get("timezone")
+    return value if isinstance(value, str) else None
+
+
+def run(args):
+    data = collect(requested_zone=_preferred_zone(args))
+    text = render(data, getattr(args, "format", "markdown") if getattr(args, "format", "markdown") in ("json", "markdown") else "markdown")
+    if getattr(args, "output", None):
+        with open(args.output, "w", encoding="utf-8") as handle:
+            handle.write(text)
+    else:
+        print(text, end="")
+    return 0 if data["ok"] else 1

@@ -101,6 +101,11 @@ def build_parser():
         help="Optional local Codex thread index for exact title matching",
     )
     parser.add_argument("--keyword", help="Literal title query with --history")
+    parser.add_argument(
+        "--doctor",
+        action="store_true",
+        help="Check ActivityWatch installation, buckets and freshness; local read-only",
+    )
     return parser
 
 
@@ -133,6 +138,10 @@ def _write_result(result, output_path):
 def main(argv=None, *, on_report=None):
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.doctor:
+        from .doctor import run as run_doctor
+
+        return run_doctor(args)
     try:
         from .keywords import configuration
 

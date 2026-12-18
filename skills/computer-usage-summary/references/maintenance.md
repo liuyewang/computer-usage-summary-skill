@@ -15,7 +15,7 @@ The user's copy lives at `~/Documents/ChatGPT/自建的skill/computer-usage-summ
 - Known keys: `timezone`, `project_terms`, `project_aliases`, `matter_summary`, `deny_apps`, `deny_domains`. `review._policy()` raises `Unknown review config field` for anything else.
 - A new key must be popped before `_policy()` in **both** `review.build_review` and `keywords.history` (history re-reads the config and calls `_policy`). Missing the second one breaks `--history --keyword` for any user whose config contains the new key.
 - `matter_summary` is boolean-checked and opt-in. It adds `matter` (≤20 chars) and `matter_seconds` per block, derived locally from sanitized titles; never send raw titles through. Anything stored in `matter` must pass `ledger.label()`: allowed characters are `[\w\u4e00-\u9fff ()（）\-、·]`, the first char must be a letter/CJK/underscore, and the value must not start with `=+-@`, otherwise `rows_for()` raises "Use short plain project labels…". Strip leading parentheses/bullets in the gist generator.
-- `matter` should be dropped for hidden (`[已隐藏]`), URL-like (`[URL omitted]`), generic page titles (新标签页, 登录, 简单问答, 小程序, 全局) and pure app names; otherwise the 事项 column degrades into noise. A project prefix (`项目：事项`) is added only when exactly one project matched the block — with two matched projects the prefix would misattribute the gist.
+- `matter` should be dropped for hidden (`[已隐藏]`), URL-like (`[URL omitted]`), generic page titles (新标签页, 登录, 简单问答, 小程序, 全局, 询问, 账号信息) and pure app names; otherwise the 事项 column degrades into noise. Two-character gists are dropped except the whitelist 热榜 and 映稿 (see `test_matter_gist_filters_noise`). A project prefix (`项目：事项`) is added only when exactly one project matched the block — with two matched projects the prefix would misattribute the gist.
 
 ## Test isolation
 
@@ -26,6 +26,6 @@ The user's copy lives at `~/Documents/ChatGPT/自建的skill/computer-usage-summ
 ## Attribution tuning
 
 - Coverage = `sum(title_projects[].foreground_seconds) / active_seconds`; the ledger prints it in the `归因覆盖` row (唯一匹配 / 未匹配) and range JSON has `title_projects` per day.
-- Before adding a term, list unmatched minutes by app + title from the raw window events; terms match case-insensitively with ASCII word boundaries. Add only distinctive tokens (project-specific session names, product names), never generic words (竞品, 公众号, 小红书, Upwork) which match unrelated browsing.
+- Before adding a term, list unmatched minutes by app + title from the raw window events; terms match case-insensitively with ASCII word boundaries. Never add generic words (竞品, 公众号, 小红书) to a product project's terms — they match unrelated browsing. Platform or side lines can become their own labels when the user agrees (Upwork, Reddit 运营, Waffo Pancake); a bare generic title like 「分析竞品」 stays unattributed rather than guessed into a product.
 - Report matched and unmatched minutes together so coverage is not mistaken for full attribution.
 - For "从何时开始做 X", use `--history --keyword "X"` (first_seen / first_active / first_5min_day) and corroborate with `git log --reverse` on the project folder; zero-minute hits are browsing, not work.

@@ -19,7 +19,11 @@ When maintaining this skill's own code, ledger text, tests or private config key
 
 ### Optional Feishu export / 可选飞书写表
 
-Default OFF. Do not contact Feishu for a summary, including one requested in Feishu. When the user asks for Feishu export or setup, first read [references/feishu.md](references/feishu.md). Only the user may opt in. A configured destination does not authorize an upload. Require explicit approval of each exact daily preview, or one user authorization that names the batch of dates; previews still run and the confirm value still gates every upload. Use only `scripts/feishu.py`. No automatic writes, overwrites, raw reports or range exports.
+Default OFF. Do not contact Feishu for a summary, including one requested in Feishu. When the user asks for Feishu export or setup, first read [references/feishu.md](references/feishu.md). Only the user may opt in. A configured destination does not authorize an upload. Require explicit approval of each exact daily preview, or one user authorization that names the batch of dates; previews still run and the confirm value still gates every upload. Use only `scripts/feishu.py`. No automatic writes, overwrites, raw reports or range exports. Never upload a tab for today before the day ends unless the user explicitly asks for a partial day: a mid-day tab freezes at its 截止 time and can only be completed later by deleting and rewriting it.
+
+## Preflight check
+
+Run `python3 scripts/activitywatch_summary.py --doctor` before the first review, when coverage is zero, or when the user asks whether tracking works; `--format json` gives machine output and any failed check exits 1. It is read-only: loopback API, app path, bucket freshness and whether the Screen Time database is readable (never its contents). Install, permission and local-only scheduling guidance, plus the macOS Screen Time trial-mode status, is in [references/setup.md](references/setup.md). Do not auto-install, auto-restart or change permissions.
 
 ## Core Rules
 

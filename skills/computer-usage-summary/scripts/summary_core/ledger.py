@@ -203,7 +203,11 @@ def rows_for(report):
             names,
             kind,
             "ActivityWatch",
-            "时段跨度含间歇",
+            (
+                f"含约 {span - block['seconds'] / 60:.0f} 分钟间歇"
+                if span - block["seconds"] / 60 >= 1
+                else "连续活跃"
+            ),
         )
     active, away, unknown = (
         duration(report[k])

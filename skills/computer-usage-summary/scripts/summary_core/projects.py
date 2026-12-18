@@ -182,6 +182,22 @@ def _thread_titles(index, threads):
     }
 
 
+def authorized_folders(paths, roots=None):
+    folders = [Path(path).expanduser().resolve() for path in paths]
+    if folders:
+        base = [Path(root).expanduser().resolve() for root in (roots or [Path.cwd()])]
+        if not all(path.is_dir() for path in base):
+            raise ValueError("--project-root 必须是已存在的目录")
+        if not all(
+            any(folder == root or root in folder.parents for root in base)
+            for folder in folders
+        ):
+            raise ValueError(
+                "项目目录必须在授权根目录内：请用 --project-root 指定包含它的目录（默认仅当前目录）"
+            )
+    return folders
+
+
 def collect_projects(
     paths,
     sessions,
@@ -197,18 +213,7 @@ def collect_projects(
     spans,
     roots=None,
 ):
-    folders = [Path(path).expanduser().resolve() for path in paths]
-    if folders:
-        base = [Path(root).expanduser().resolve() for root in (roots or [Path.cwd()])]
-        if not all(path.is_dir() for path in base):
-            raise ValueError("--project-root 必须是已存在的目录")
-        if not all(
-            any(folder == root or root in folder.parents for root in base)
-            for folder in folders
-        ):
-            raise ValueError(
-                "项目目录必须在授权根目录内：请用 --project-root 指定包含它的目录（默认仅当前目录）"
-            )
+    folders = authorized_folders(paths, roots)
     names = {p.name for p in folders}
     if (
         not folders

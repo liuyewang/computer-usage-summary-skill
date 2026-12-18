@@ -59,6 +59,10 @@ def period_report(args, start, end, zone):
         raise ValueError("Use a single day for imported daily files")
     if args.history and not args.project:
         raise ValueError("--history requires --project")
+    if args.project:
+        from .projects import authorized_folders
+
+        authorized_folders(args.project, getattr(args, "project_root", None))
     days = []
     cache = {}
     totals = Counter()

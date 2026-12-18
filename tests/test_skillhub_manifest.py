@@ -53,6 +53,40 @@ class SkillHubManifestTests(unittest.TestCase):
         self.assertIn("## Who it is for", doc)
         self.assertIn("### 适合谁", doc)
 
+    def test_package_hygiene_scan(self):
+        # Third-party review hygiene: no author paths, host process names,
+        # private workbook links, telemetry hosts or unpinned brew commands.
+        forbidden = [
+            "/Users/",
+            "~/Documents",
+            "Hermes",
+            "HERMES_HOME",
+            "gateway.plist",
+            "my.feishu.cn",
+            "skill-pilot",
+            "indie-utility-lab",
+            "brew install",
+        ]
+        text_ext = {".md", ".py", ".json", ".yaml", ".yml"}
+        for path in SKILL.rglob("*"):
+            if not path.is_file() or path.suffix not in text_ext:
+                continue
+            if "__pycache__" in path.parts:
+                continue
+            body = path.read_text(encoding="utf-8", errors="replace")
+            for needle in forbidden:
+                self.assertNotIn(
+                    needle,
+                    body,
+                    f"{needle} found in {path.relative_to(SKILL)}",
+                )
+
+    def test_no_output_bypass_in_sources(self):
+        for path in (SKILL / "scripts").rglob("*.py"):
+            body = path.read_text(encoding="utf-8")
+            self.assertNotIn('open(output, "w"', body, path.name)
+            self.assertNotIn("open(args.output", body, path.name)
+
 
 if __name__ == "__main__":
     unittest.main()

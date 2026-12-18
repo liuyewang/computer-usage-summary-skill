@@ -57,9 +57,13 @@ def _pretty(bundle):
 
 
 def rows(start, end, path=DB):
+    if not os.path.exists(path):
+        raise ValueError(
+            "没有找到系统屏幕使用时间数据库（knowledgeC.db）：--trial 仅支持 macOS；其他系统请安装 ActivityWatch"
+        )
     if not readable(path):
         raise ValueError(
-            "Screen Time 数据库不可读：请在 系统设置 → 隐私与安全性 → 完全磁盘访问权限 中给运行 AI 客户端的终端/进程授权，再重试"
+            "Screen Time 数据库存在但不可读：请在 系统设置 → 隐私与安全性 → 完全磁盘访问权限 中给运行 AI 客户端的终端/进程授权，再重试"
         )
     lo = (start.astimezone(dt.timezone.utc) - COCOA).total_seconds()
     hi = (end.astimezone(dt.timezone.utc) - COCOA).total_seconds()

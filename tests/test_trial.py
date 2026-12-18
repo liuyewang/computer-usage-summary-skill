@@ -74,7 +74,7 @@ class TrialTests(unittest.TestCase):
         self.assertIn("安装 ActivityWatch", text)
         self.assertIn("| alpha | 45.0 | 2 |", text)
 
-    def test_unreadable_database_raises(self):
+    def test_missing_database_explains_mac_only(self):
         with self.assertRaises(ValueError) as caught:
             trial.summarize(
                 dt.datetime(2026, 12, 17, tzinfo=ZONE),
@@ -83,6 +83,18 @@ class TrialTests(unittest.TestCase):
                 "Asia/Shanghai",
                 path=str(self.db) + ".missing",
             )
+        self.assertIn("仅支持 macOS", str(caught.exception))
+
+    def test_unreadable_database_asks_for_disk_access(self):
+        with mock.patch.object(trial, "readable", return_value=False):
+            with self.assertRaises(ValueError) as caught:
+                trial.summarize(
+                    dt.datetime(2026, 12, 17, tzinfo=ZONE),
+                    dt.datetime(2026, 12, 18, tzinfo=ZONE),
+                    ZONE,
+                    "Asia/Shanghai",
+                    path=str(self.db),
+                )
         self.assertIn("完全磁盘访问权限", str(caught.exception))
 
 

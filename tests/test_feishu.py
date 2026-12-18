@@ -193,6 +193,9 @@ class FeishuTests(unittest.TestCase):
             next(r[8] for r in rows if r[9] == "ActivityWatch"), "开发工具"
         )
         self.assertEqual([r[2] for r in rows if r[9] == "ActivityWatch"], ["10"])
+        self.assertEqual(
+            next(r[3] for r in rows if r[9] == "ActivityWatch"), "项目待确认"
+        )
         self.assertIn("00:01:00", str(next(r for r in rows if r[0] == "短片段汇总")))
         self.assertEqual(sum(r[0] in ("1", "2", "3") for r in rows), 3)
         self.report["patterns"]["blocks"][0]["projects"] = ["=BAD"]

@@ -52,3 +52,15 @@ The repository root contains the skill at `skills/computer-usage-summary/` (ofte
 - User-facing failure texts are Chinese with the next step: no-coverage error in `review.build_review` is 「没有可用的活动记录：先运行自检（--doctor）…」; `--trial` unreadable-database `ValueError` names 系统设置 → 隐私与安全性 → 完全磁盘访问权限 (not just the permission name); `--doctor` OK conclusion ends with 「现在说『总结今天』就能开始」 and a failed run adds a line to come back with 「活动记录正常吗」. `test_doctor` asserts `any(line.startswith("- 下一步：") ...)` rather than the last line — keep at least one such line.
 - Attribution corrections: when the user says 「把 X 归到 Y 项目」, add the exact token to the private `projects.json` `project_terms` (never repo or SKILL.md), re-run that day's `--review --json` and report before/after matched minutes (SKILL.md `### User corrections to attribution / 归因纠偏`).
 - Screen Time trial permissions: Full Disk Access follows the process identity that opens the file. An agent launched by a background service (launchd LaunchAgent, osascript, etc.) is not covered by granting 「终端」/iTerm; add the python executable that actually runs the script (and, if needed, `/usr/bin/osascript`) to 完全磁盘访问权限, then confirm with `--doctor`'s screentime line. Steps and probe results are in [setup.md](setup.md).
+
+## Period titles, i18n and SkillHub packaging
+
+- Period review markdown title: `data["cutoff"]` is the exclusive next-day 00:00 for a completed range — subtract one day for the inclusive end date (otherwise `last-week` prints the following Monday); when the range includes today, print `YYYY-MM-DD（截至 HH:MM）` instead of a raw ISO timestamp.
+- Keyword history markdown shortens timestamps to `stamp[:16].replace("T", " ")`; JSON keeps the full ISO stamps for machines.
+- i18n: reply in the user's language; `--welcome --lang en` serves the English card (default zh); SkillHub README is English first then 中文 (SkillHub requires a Chinese body); `manifest.displayName` stays Chinese (SkillHub N3) while `code` is an English slug and `agents/openai.yaml` display_name is English.
+- `references/skillhub.md` mirrors manifest metadata + README verbatim; `tests/test_skillhub_manifest.py` guards manifest fields, every `runEvents.key` marker in SKILL.md, all four references and no private paths/links in the record. A version under review is locked — later edits ship as a new version with `changelog`; README itself can still be updated during review via `skillhubUpdateReadme`.
+
+## Ledger basis (判定) rule
+
+- `标题匹配` requires project-matched title seconds to cover at least 20% of the block's active seconds (`sum(title_seconds)/block.seconds >= 0.2`). A block with a weak match (<20%) is marked `项目待确认` even when a project label is present, because otherwise a 0.4-minute match over 30 minutes reads like a confirmed attribution. Blocks with no project but a matter gist are `事项已识别`; everything else is `项目待确认`.
+- On real data this reclassified about 24% of ledger rows (19/80 over 12-14..12-17) from `标题匹配` to `项目待确认`.

@@ -174,11 +174,21 @@ def rows_for(report):
             what = f"{name}：{matter}" if name and name not in matter else matter
         else:
             what = f"{names} · {kind}" if names else kind
+        matched_seconds = sum(block["title_seconds"].values())
+        share = matched_seconds / block["seconds"] if block["seconds"] else 0.0
+        if names and share >= 0.2:
+            basis = "标题匹配"
+        elif names:
+            basis = "项目待确认"
+        elif matter:
+            basis = "事项已识别"
+        else:
+            basis = "项目待确认"
         add(
             when(block),
             what,
             str(span),
-            "标题匹配" if (names or matter) else "项目待确认",
+            basis,
             evidence or f"前台活跃 {duration(block['seconds'])}",
             f"{block['seconds'] / 60:.2f}",
             str(block["switches"]),

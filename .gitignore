@@ -4,3 +4,5 @@ __pycache__/
 .envrc
 .vscode/
 dist/
+.venv/
+.ruff_cache/

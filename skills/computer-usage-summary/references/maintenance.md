@@ -8,6 +8,8 @@ The repository root contains the skill at `skills/computer-usage-summary/` (ofte
 - Every ledger change alters `rows_for()` output and therefore the Feishu preview confirm hash. Regenerate all day previews after the code change; never reuse a confirm token produced before it.
 - After tests pass, `git add -A && git commit` and `git push origin main` only when the user has authorized pushing; report the resulting commit and sync state.
 - The effective working span must subtract consecutive breaks >2400 s (≥40 min) before computing the active share; a raw first-to-last span puts overnight sleep in the denominator (same day reads 36% raw vs 88% effective).
+- Period review titles: `cutoff` is the exclusive next-day midnight, so a full-range label must subtract one day (12-07..12-13 must not print 12-14) and only a mid-day cutoff adds 「（截至 HH:MM）」. Dogfood all four: `--review --period week|last-week|month|last-month` after touching periods.py.
+- `--history` markdown uses short local timestamps (YYYY-MM-DD HH:MM); JSON keeps full ISO with offset. Do not print raw ISO+microseconds in human text.
 - Feishu writes need `python3 scripts/feishu.py status` = enabled and a valid user identity (`lark-cli --profile <p> auth status` → `identities.user.tokenStatus: valid`). Token lifetime is short; when expired, start the device flow (see the feishu-lark-cli skill) rather than retrying the upload.
 
 ## Review config keys (`projects.json` / `--config`)

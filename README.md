@@ -25,7 +25,7 @@ workflow targets macOS. Reviews run locally by default. Optional Feishu exports 
 
 ## Requirements
 
-- macOS
+- macOS (primary; scripts are cross-platform, install guidance is macOS-first — see `references/setup.md`)
 - Python 3.9 or newer
 - ActivityWatch running locally with the window and AFK watchers enabled
 

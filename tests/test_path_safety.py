@@ -61,7 +61,7 @@ class OutputSafetyTests(unittest.TestCase):
         self.assertFalse((self.other / "card.md").exists())
         code = cli.main(["--welcome", "--output", "card.md"])
         self.assertEqual(code, 0)
-        self.assertTrue((self.root / "card.md").read_text().startswith("电脑使用复盘"))
+        self.assertTrue((self.root / "card.md").read_text(encoding="utf-8").startswith("电脑使用复盘"))
         self.assertEqual(cli.main(["--welcome", "--output", "card.md"]), 2)
 
 

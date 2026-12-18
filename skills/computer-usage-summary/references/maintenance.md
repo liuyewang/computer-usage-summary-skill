@@ -71,3 +71,7 @@ The repository root contains the skill at `skills/computer-usage-summary/` (ofte
 
 - The first 明日建议 must reuse the ledger's ranking (`ledger.groups` kept blocks, sorted by seconds then earliest start) so it names the same top 事项 as 结论 1; picking `max(blocks, active_seconds)` diverged on ties (12-16 said 检查出海教程更新 in the ledger but 火山方舟 in the suggestion).
 - 专注观察 category lines must be sorted by seconds descending; `category_totals` is insertion-ordered.
+
+## Weak-match wording
+
+- A weak project match (<20% share) must not prefix 事项 with `项目：` either: 12-17 had `Waffo Pancake：教师实用图文与映稿视频对接 | 项目待确认` (0.8 min of 13). The prefix is only added when `basis == "标题匹配"` (or `project_share(block) >= 0.2` in `desc()`), so 判定 and 事项 never contradict each other. Do not name a local helper `share` inside `rows_for` — a float variable of the same name is used later for the span share.

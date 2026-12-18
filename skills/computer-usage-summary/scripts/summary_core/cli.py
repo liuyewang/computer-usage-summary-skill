@@ -190,7 +190,7 @@ def main(argv=None, *, on_report=None):
         )
         preferred = args.review_config.pop("timezone", None)
         if preferred is not None and not isinstance(preferred, str):
-            raise ValueError("Expected IANA timezone")
+            raise ValueError("配置里的 timezone 必须是 IANA 时区名（如 Asia/Shanghai）")
         timezone, timezone_name = resolve_timezone(args.timezone or preferred)
         start_day, end_day = date_range(args, timezone)
     except (ValueError, TypeError, OSError, OverflowError) as error:

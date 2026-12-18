@@ -99,7 +99,7 @@ def history(args, start, end, zone):
     allowed = _policy(config)
     query = args.keyword.strip().casefold()
     if not query:
-        raise ValueError("Empty keyword")
+        raise ValueError("关键词不能为空：请告诉我要查的具体词（如「小红书」）")
     if not (args.start or args.period or args.date):
         start = dt.datetime(1970, 1, 1, tzinfo=start.tzinfo)
     warnings = []

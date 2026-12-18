@@ -138,9 +138,17 @@ def rows_for(report):
         a, b = block["start"], block["end"]
         return clock(a) + "–" + ("24:00" if b.date() != a.date() else clock(b))
 
+    def project_share(block):
+        total = block["seconds"]
+        return sum(block["title_seconds"].values()) / total if total else 0.0
+
     def desc(block):
         matter = block.get("matter")
-        name = block["projects"][0] if len(block["projects"]) == 1 else ""
+        name = (
+            block["projects"][0]
+            if len(block["projects"]) == 1 and project_share(block) >= 0.2
+            else ""
+        )
         if matter:
             return f"{name}：{matter}" if name and name not in matter else matter
         return "、".join(block["projects"]) or block["types"].most_common(1)[0][0]
@@ -169,14 +177,7 @@ def rows_for(report):
         )
         kind = block["types"].most_common(1)[0][0]
         matter = block.get("matter") or ""
-        if matter:
-            name = block["projects"][0] if len(block["projects"]) == 1 else ""
-            what = f"{name}：{matter}" if name and name not in matter else matter
-        else:
-            what = f"{names} · {kind}" if names else kind
-        matched_seconds = sum(block["title_seconds"].values())
-        share = matched_seconds / block["seconds"] if block["seconds"] else 0.0
-        if names and share >= 0.2:
+        if names and project_share(block) >= 0.2:
             basis = "标题匹配"
         elif names:
             basis = "项目待确认"
@@ -184,6 +185,13 @@ def rows_for(report):
             basis = "事项已识别"
         else:
             basis = "项目待确认"
+        if matter and basis == "标题匹配":
+            name = block["projects"][0] if len(block["projects"]) == 1 else ""
+            what = f"{name}：{matter}" if name and name not in matter else matter
+        elif matter:
+            what = matter
+        else:
+            what = f"{names} · {kind}" if names else kind
         add(
             when(block),
             what,

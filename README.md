@@ -75,11 +75,12 @@ codex plugin add computer-usage-summary-skill
 ```
 
 Start a new agent session after installing so the skill metadata is discovered.
-Also listed or mirrored from this repository: skills.sh, ClawHub
-(`npx clawhub@latest install @liuyewang/computer-usage-summary`), Cursor
+Also listed or mirrored: skills.sh, ClawHub
+(`npx clawhub@latest install @liuyewang/computer-usage-summary`), LobeHub
+(https://lobehub.com/skills/liuyewang-computer-usage-summary-skill), Cursor
 Directory, HOL Registry, SkillsMP, Awesome Codex Plugins and codex-harness.
-Mirrors pick up the latest `main` automatically; ClawHub releases are pushed by
-the maintainer. LobeHub is not listed yet — see [ROADMAP.md](ROADMAP.md).
+Mirrors pick up the latest `main` automatically; ClawHub and LobeHub releases
+are pushed by the maintainer.
 
 ### Requirements
 

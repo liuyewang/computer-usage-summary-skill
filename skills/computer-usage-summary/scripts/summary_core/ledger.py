@@ -227,7 +227,10 @@ def rows_for(report):
     add("复盘结论")
     if ranked:
         first_text = desc(ranked[0])
-        second = next((b for b in ranked[1:] if desc(b) != first_text), None)
+        core = ranked[0].get("matter") or first_text
+        second = next(
+            (b for b in ranked[1:] if (b.get("matter") or desc(b)) != core), None
+        )
         lead = f"主要时间投入：{first_text}（{ranked[0]['seconds'] / 60:.0f} 分钟）"
         if second is not None:
             lead += f"；其次 {desc(second)}（{second['seconds'] / 60:.0f} 分钟）。"

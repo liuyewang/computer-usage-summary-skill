@@ -48,7 +48,14 @@ Codex 内置安装器：
 $skill-installer install https://github.com/liuyewang/computer-usage-summary-skill/tree/main/skills/computer-usage-summary
 ```
 
-安装后新开一个会话以重新发现 Skill 元数据。已上架 skills.sh 与 ClawHub（`npx clawhub@latest install @liuyewang/computer-usage-summary`）；Cursor Directory、SkillsMP 等目录会自动同步公开的 skill 仓库。LobeHub 尚未收录，见 [ROADMAP.md](ROADMAP.md)。
+Codex 插件市场（仓库带一份最小插件清单，把 `skills/` 暴露出来；HOL Registry、Awesome Codex Plugins、codex-harness 靠它索引）：
+
+```bash
+codex plugin marketplace add https://github.com/liuyewang/computer-usage-summary-skill
+codex plugin add computer-usage-summary-skill
+```
+
+安装后新开一个会话以重新发现 Skill 元数据。已上架或同步自本仓库的目录：skills.sh、ClawHub（`npx clawhub@latest install @liuyewang/computer-usage-summary`）、Cursor Directory、HOL Registry、SkillsMP、Awesome Codex Plugins、codex-harness；目录镜像会自动读取最新 `main`，ClawHub 由维护者发版推送。LobeHub 尚未收录，见 [ROADMAP.md](ROADMAP.md)。
 
 ### 依赖
 

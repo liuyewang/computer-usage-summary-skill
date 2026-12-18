@@ -65,11 +65,21 @@ Codex built-in installer:
 $skill-installer install https://github.com/liuyewang/computer-usage-summary-skill/tree/main/skills/computer-usage-summary
 ```
 
+Codex plugin marketplace (the repository ships a minimal plugin manifest that
+exposes `skills/` — this is what HOL Registry, Awesome Codex Plugins and
+codex-harness index):
+
+```bash
+codex plugin marketplace add https://github.com/liuyewang/computer-usage-summary-skill
+codex plugin add computer-usage-summary-skill
+```
+
 Start a new agent session after installing so the skill metadata is discovered.
-Also listed on skills.sh and ClawHub
-(`npx clawhub@latest install @liuyewang/computer-usage-summary`); some
-directories (Cursor Directory, SkillsMP) mirror public skill repositories
-automatically. LobeHub is not listed yet — see [ROADMAP.md](ROADMAP.md).
+Also listed or mirrored from this repository: skills.sh, ClawHub
+(`npx clawhub@latest install @liuyewang/computer-usage-summary`), Cursor
+Directory, HOL Registry, SkillsMP, Awesome Codex Plugins and codex-harness.
+Mirrors pick up the latest `main` automatically; ClawHub releases are pushed by
+the maintainer. LobeHub is not listed yet — see [ROADMAP.md](ROADMAP.md).
 
 ### Requirements
 

@@ -87,6 +87,21 @@ class SkillHubManifestTests(unittest.TestCase):
             self.assertNotIn('open(output, "w"', body, path.name)
             self.assertNotIn("open(args.output", body, path.name)
 
+    def test_plugin_shell_matches_manifest(self):
+        repo = ROOT
+        plugin = json.loads((repo / ".codex-plugin/plugin.json").read_text(encoding="utf-8"))
+        market = json.loads(
+            (repo / ".agents/plugins/marketplace.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(plugin["version"], self.manifest["version"])
+        self.assertEqual(plugin["skills"], "./skills/")
+        self.assertEqual(plugin["name"], self.manifest["code"] + "-skill")
+        self.assertEqual(market["plugins"][0]["name"], plugin["name"])
+        entry = market["plugins"][0]["source"]
+        self.assertEqual(entry["source"], "local")
+        self.assertEqual(entry["path"], ".")
+        self.assertTrue((repo / "assets/icon.svg").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

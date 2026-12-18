@@ -11,7 +11,7 @@ names, local paths, or behavioral telemetry.
 - Install instructions are pinned and verifiable: ActivityWatch v0.14.4 dmg URLs with SHA256, lark-cli `@1.0.101` with init/login steps.
 - English-first bilingual README and package references; SkillHub README and metadata remain bilingual (Chinese body required by the platform).
 - Repository housekeeping: removed stale launch/submission/design-partner docs and internal checkpoints, refreshed the GitHub landing page and plugin metadata, fixed a Windows CI test encoding bug.
-- Removed the Codex plugin shell (`.codex-plugin/`, `.agents/`, `assets/icon.svg`, `examples/rules.json`, `.codexignore`, HOL scanner workflow): this repository is now a pure single-Skill repository distributed through SkillHub, skills.sh and ClawHub only.
+- Kept a minimal Codex plugin shell (`.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json`, `assets/icon.svg`, HOL scanner workflow) so plugin-indexed directories (HOL Registry, Awesome Codex Plugins, codex-harness) list the skill; a unit test locks the plugin version to `manifest.json`. Removed the obsolete `examples/rules.json` only.
 
 ## 2026-12-18 - Local onboarding and evidence-based daily reviews
 

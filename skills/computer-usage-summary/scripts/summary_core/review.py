@@ -284,7 +284,7 @@ def build_review(args, start, end, zone, cache=None):
         if args.codex_sessions and args.project
         else None
     )
-    return {
+    result = {
         "patterns": patterns,
         "health_warnings": warnings,
         "ai_overlap": ai,
@@ -317,6 +317,12 @@ def build_review(args, start, end, zone, cache=None):
         else None,
         "suggestions": suggestions,
     }
+    if covered:
+        try:
+            result["ledger"] = rows_for(result)
+        except (ValueError, KeyError, TypeError):
+            pass
+    return result
 
 
 def render_review(data, fmt):

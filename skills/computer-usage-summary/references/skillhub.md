@@ -8,13 +8,13 @@
 - code：`computer-usage-summary`
 - 页面：https://scys.com/skillhub/skills/skl_computer-usage-summary
 - 展示名：**电脑使用复盘**
-- 当前状态：v1.0.0 于 2026-12-18 提交审核（`phase=submitted`，`status=scanning`），通过后才对外可装
+- 当前状态：v1.0.0 于 2026-12-18 提交审核（`phase=submitted`，`status=scanning`），通过后才对外可装；README 已更新为英文在前、中文在后双语版
 - 元数据源：技能目录根级 `manifest.json`（本文件与它保持一致）
 - 标签 / 专题：未选
 
 ## 简介（manifest.description）
 
-读取本机屏幕活动，生成每日/每周时间账单与复盘建议（本地处理，数据不出电脑）
+电脑使用复盘：读取本机屏幕活动，生成每日/每周时间账单与复盘建议（本地处理，数据不出电脑）。English: Computer Usage Summary — local daily & weekly activity reviews.
 
 ## 示例问法（examplePrompts）
 
@@ -36,9 +36,61 @@
 - `review_generated` · 生成复盘报告：用 `--review` 生成单日、区间或项目复盘并返回报告后上报
 - `feishu_uploaded` · 写入飞书表：`feishu.py upload` 完成并回读校验通过后上报
 
-## README 正文（与线上一致）
+## README 正文（与线上一致，英文在前中文在后）
 
-## 适合谁
+## Who it is for
+
+- People who work in front of a computer and want to know where the time actually went: freelancers, indie developers, content creators, side-project builders
+- Anyone who wants per-project time rather than only "which app was open"
+- Privacy-minded users: everything stays on this machine
+
+Not for: people who want a full review with no tracker installed (there is an app-level trial below); cross-device merged statistics.
+
+## What you get (real output, sanitized example)
+
+A daily review gives you an 11-column time ledger:
+
+| Time | Activity | Minutes | Basis | Active (min) | Switches | Project |
+| --- | --- | --- | --- | --- | --- | --- |
+| 09:18–09:26 | Teacher worksheet & sample-video sync | 8 | title match | 7.9 | 10 | ExampleProject |
+| 10:40–11:10 | Mini-game launch and announcement | 30 | title match | 30.0 | 24 | ExampleProject |
+
+It is followed by three evidence-backed findings (main time investment; effective on-duty span with active share and the longest continuous block; tomorrow's priority), long-break tips (daytime gaps of 40+ minutes only; app switching is listed separately and never called inefficiency), a next-day plan, per-project attribution (matched and unmatched minutes shown), and weekly/monthly roll-ups.
+
+## Before you start
+
+1. Install ActivityWatch (free, open source) — macOS: `brew install --cask activitywatch`, or download from activitywatch.net; keep only the window and AFK watchers running
+2. Run a self-check: `python3 scripts/activitywatch_summary.py --doctor` (or just ask "is activity tracking working?"); it prints the next command when something is missing
+3. Optional: project keywords in `~/.config/computer-usage-summary/projects.json`
+4. Optional: Feishu daily sheet export (off by default; preview and confirm each write)
+5. Optional: Screen Time trial (macOS) reads system Screen Time and needs Full Disk Access; app-level minutes only
+
+## How to use it
+
+1. Ask: "Summarize what I did today" / "Give me a weekly review" / "How did I spend my time on projects this month?"
+2. Project tracking: "How much time did I spend on project A this month?"
+3. Feishu: preview first, then confirm; it never overwrites an existing date tab
+4. "Is activity tracking working?" runs the self-check and explains what is wrong
+
+## Known limits
+
+- Only periods when ActivityWatch was running; untracked time is shown separately and never counted as slacking
+- Foreground windows only, not background tabs; two same-title windows are one object
+- The Activity column is a local rule-based summary of the window title (≤20 chars), no external model; hidden, URL-like or generic titles are dropped
+- Project attribution is keyword matching and incomplete (about 46% in one real month); matched and unmatched minutes are shown together
+- Feishu sheets are never written automatically; every write needs your confirmation (a batch can be confirmed at once)
+- No browser history or chat logs are read; titles that look like passwords or links become [hidden] / [URL omitted]
+- The no-install trial is macOS-only and app-level; the main scripts are cross-platform, but setup guidance is written for macOS
+
+## Privacy
+
+All activity data is processed locally; the only optional external write is the Feishu sheet you confirm each time. Apps or domains can be blocked via deny_apps / deny_domains.
+
+---
+
+# 中文说明
+
+### 适合谁
 
 - 每天在电脑前工作、想搞清楚「时间到底花在哪」的人：自由职业者、独立开发者、做内容或副业的人
 - 想按项目 / 业务线看投入产出，而不只是看「用了哪个 App」的人
@@ -46,7 +98,7 @@
 
 **不适合**：只想不安装任何采集工具就要完整复盘的人（文末有免安装的试用方案，但只有 App 级分钟）；需要跨设备合并统计的人。
 
-## 实际产出示例（来自真实运行，已脱敏）
+### 实际产出示例（来自真实运行，已脱敏）
 
 每日复盘给你一张 11 列的时间账单：
 
@@ -63,7 +115,7 @@
 - **项目归因**：按你配置的关键词把分钟数归到项目（同时显示未匹配分钟）
 - 周报 / 月报：按天汇总、缺记录天数、项目轨迹
 
-## 使用前准备
+### 使用前准备
 
 1. **安装 ActivityWatch**（免费开源，本地记录前台窗口与是否离开）。macOS 可 `brew install --cask activitywatch`，或从官网 activitywatch.net 下载；启动后确认 window 和 AFK 两个 watcher 在运行。只开这两个即可，不需要浏览器扩展或云同步。
 2. **跑一次自检**：`python3 scripts/activitywatch_summary.py --doctor`，看到「结论：OK，正在记录」再开始复盘；未通过时会直接给出下一步命令（安装、启动、辅助功能授权）。
@@ -71,14 +123,14 @@
 4. **可选：飞书日报导出** 默认关闭，需要飞书账号和 lark-cli，且只有你本人开启后才会写表。
 5. **可选：免安装试用（macOS）** 用系统「屏幕使用时间」的记录给一个 App 级预览，需要在 系统设置 → 隐私与安全性 → 完全磁盘访问权限 里给运行 AI 客户端的进程授权。
 
-## 推荐使用流程
+### 推荐使用流程
 
 1. 直接问：「总结一下我今天做了什么」「生成本周复盘」「看看这个月的时间花在哪些项目上」
 2. 想做项目追踪：「这个月我在项目 A 上花了多少时间」
 3. 想写进飞书：先看预览，确认后再写入一张日期页（不会覆盖已有日期页）
 4. 怀疑没在记录时：「活动记录正常吗」——会跑自检告诉你哪里不对
 
-## 已知局限
+### 已知局限
 
 - 只统计 ActivityWatch 运行时段；未记录时间单独列出，不会当成摸鱼
 - 记录的是前台窗口，不是后台标签页；不能识别两个同名窗口
@@ -88,7 +140,7 @@
 - 不读取浏览器历史、聊天记录；疑似含密码 / 链接的标题显示为 [已隐藏] 或 [URL omitted]
 - 免安装试用模式仅支持 macOS 且只有 App 级数据；主体脚本跨平台，但安装引导按 macOS 写
 
-## 隐私
+### 隐私
 
 所有活动数据只在本机处理，唯一可选的对外写入是你逐次确认后的飞书表格；可用配置屏蔽指定应用或域名（deny_apps / deny_domains）。
 

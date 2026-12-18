@@ -49,7 +49,9 @@ class SkillHubManifestTests(unittest.TestCase):
         self.assertNotIn("/Users/", doc)
         self.assertNotIn("my.feishu.cn", doc)
         self.assertFalse(re.search(r"skl_[a-z0-9]{8,}", doc.replace("skl_computer-usage-summary", "")))
-        self.assertIn("## README 正文（与线上一致）", doc)
+        self.assertIn("## README 正文（与线上一致", doc)
+        self.assertIn("## Who it is for", doc)
+        self.assertIn("### 适合谁", doc)
 
 
 if __name__ == "__main__":

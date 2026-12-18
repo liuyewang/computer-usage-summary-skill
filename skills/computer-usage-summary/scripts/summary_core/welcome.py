@@ -1,4 +1,4 @@
-"""First-run onboarding card: what this skill does, how to start, what to ask."""
+"""First-run onboarding card: what this skill does, how to start, what to ask (zh / en)."""
 
 TEXT = """电脑使用复盘 · 上手卡片
 
@@ -34,7 +34,7 @@ def render():
 
 
 def run(args):
-    text = render()
+    text = run_card(getattr(args, "lang", None) or "zh")
     output = getattr(args, "output", None)
     if output:
         with open(output, "w", encoding="utf-8") as handle:
@@ -42,3 +42,35 @@ def run(args):
     else:
         print(text, end="")
     return 0
+
+
+TEXT_EN = """Computer Usage Summary · Quick start
+
+What it does
+- Daily / weekly / monthly reviews: main time investment, active share, long breaks, tomorrow's priority
+- Project attribution: your own keyword terms map window titles to your projects
+- Privacy: everything is processed on this machine; Feishu export is optional and asks you to confirm each write
+
+First time? Follow this order
+1. Ask: "is activity tracking working?" — I check capture and permissions and tell you what is missing
+2. No ActivityWatch yet? On macOS run: brew install --cask activitywatch
+   (other systems: https://activitywatch.net). Allow the Accessibility prompt on first launch
+3. Then just ask:
+   "Summarize what I did today"
+   "Give me a weekly review of my computer usage"
+   "How did I spend my time on projects this month?"
+   "When did I start working on X?"
+
+Optional
+- Project terms: say "book X under project Y" and I will add it to your config
+- Feishu daily sheet: say "write it to Feishu" — preview first, write only after you confirm
+- No ActivityWatch (macOS only): say "try System Screen Time first" — needs Full Disk Access; app-level minutes only
+
+Stuck or wrong result
+- Tracking issue: say "is activity tracking working?"
+- Wrong result: say what is wrong (e.g. "book X under Y"), I will fix or regenerate it
+"""
+
+
+def run_card(lang="zh"):
+    return TEXT_EN if str(lang).lower().startswith("en") else TEXT

@@ -7,6 +7,10 @@ description: Use for 总结今日、总结本周、我今天做了什么、今�
 
 # Computer Usage Summary
 
+## Language policy
+
+Reply in the user's language: English for English-speaking users, 中文 for Chinese-speaking users. Commands, config keys and file paths stay in English. Onboarding: run `--welcome --lang en` for English users, `--welcome` (zh) for Chinese users.
+
 ## Overview
 
 Use local ActivityWatch data to produce an evidence-based, table-first report of what the user did. Report daily focus, specific activities, local time windows, application usage, and observed foreground browser pages.

@@ -23,6 +23,11 @@ class WelcomeTests(unittest.TestCase):
         self.assertIn("总结一下我今天做了什么", text)
         self.assertIn("完全磁盘访问权限", text)
         self.assertTrue(welcome.render().startswith("电脑使用复盘"))
+        self.assertIn("Summarize what I did today", welcome.run_card("en"))
+        self.assertNotIn("能做什么", welcome.run_card("en"))
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(cli.main(["--welcome", "--lang", "en"]), 0)
+        self.assertIn("Quick start", out.getvalue())
 
 
 if __name__ == "__main__":

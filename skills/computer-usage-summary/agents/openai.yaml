@@ -1,4 +1,4 @@
 interface:
-  display_name: "电脑使用复盘"
-  short_description: "本机 ActivityWatch 每日/每周复盘：时间账单、事项与项目归因（本地处理）"
-  default_prompt: "用 $computer-usage-summary 给我做今天的电脑使用复盘；第一次用先给上手卡片，跳过安装说清楚缺什么。"
+  display_name: "Computer Usage Summary"
+  short_description: "Local daily/weekly computer-usage reviews (ActivityWatch); 本地每日/每周电脑使用复盘"
+  default_prompt: "Use $computer-usage-summary to review my computer usage (today / this week); for first-time users show the onboarding card and say what is missing."

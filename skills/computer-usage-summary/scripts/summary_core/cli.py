@@ -120,6 +120,11 @@ def build_parser():
         action="store_true",
         help="Print the first-run onboarding card (what it does, how to start, what to ask)",
     )
+    parser.add_argument(
+        "--lang",
+        choices=("zh", "en"),
+        help="Language for --welcome (default zh)",
+    )
     return parser
 
 

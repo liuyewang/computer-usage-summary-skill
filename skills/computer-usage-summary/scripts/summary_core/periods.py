@@ -161,8 +161,13 @@ def render_period(data, fmt):
     def duration(value):
         return format_duration(value) if value is not None else "未知"
 
+    cutoff_text = data["cutoff"]
+    if cutoff_text[11:19] == "00:00:00":
+        end_label = (dt.datetime.fromisoformat(cutoff_text) - dt.timedelta(days=1)).date().isoformat()
+    else:
+        end_label = cutoff_text[:10] + f"（截至 {cutoff_text[11:16]}）"
     lines = [
-        f"# 区间复盘 · {data['start'][:10]} 至 {data['cutoff'][:19]} ({data['timezone']})",
+        f"# 区间复盘 · {data['start'][:10]} 至 {end_label} ({data['timezone']})",
         f"已记录活跃 {duration(data['active_seconds'])} · 缺记录 {len(data['missing_days'])} 天",
         "主要应用 "
         + "、".join(

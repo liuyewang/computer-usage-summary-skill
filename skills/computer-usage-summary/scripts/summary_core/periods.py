@@ -190,6 +190,34 @@ def render_period(data, fmt):
         if data["title_projects"]
         else "项目归因（标题匹配分钟）未匹配"
     )
+    notes = []
+    total_active = data["active_seconds"] or 0
+    if data["title_projects"]:
+        top = data["title_projects"][0]
+        share = 100 * top["foreground_seconds"] / total_active if total_active else 0
+        notes.append(
+            f"最投入项目：{top['project']} {duration(top['foreground_seconds'])}（占活跃 {share:.0f}%）；"
+            f"有归因项目 {len(data['title_projects'])} 个"
+        )
+    today = data["cutoff"][:10]
+    closed = [d for d in data["days"] if d["active_seconds"] is not None and d["date"] != today]
+    compared = closed or [d for d in data["days"] if d["active_seconds"] is not None]
+    if compared:
+        peak = max(compared, key=lambda d: d["active_seconds"])
+        low = min(compared, key=lambda d: d["active_seconds"])
+        notes.append(
+            f"单日最高 {peak['date']} {duration(peak['active_seconds'])}；最低 {low['date']} {duration(low['active_seconds'])}"
+            + ("（今天未结束，未参与比较）" if len(closed) < len(data["days"]) else "")
+        )
+        untracked = sum(d["untracked_seconds"] or 0 for d in compared)
+        if untracked >= 1800:
+            notes.append(f"期间未覆盖合计 {duration(untracked)}（未记录，不算摸鱼）")
+    if data["missing_days"]:
+        notes.append("缺记录日期：" + "、".join(data["missing_days"][:5]))
+    if notes:
+        lines.append("## 区间要点")
+        lines.extend(f"- {note}" for note in notes)
+        lines.append("")
     for day in data["days"]:
         top = max(
             day["project_seconds"], key=day["project_seconds"].get, default="无明确项目"

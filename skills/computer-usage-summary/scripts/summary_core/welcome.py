@@ -1,5 +1,7 @@
 """First-run onboarding card: what this skill does, how to start, what to ask (zh / en)."""
 
+import sys
+
 TEXT = """电脑使用复盘 · 上手卡片
 
 能做什么
@@ -38,8 +40,13 @@ def run(args):
     text = run_card(getattr(args, "lang", None) or "zh")
     output = getattr(args, "output", None)
     if output:
-        with open(output, "w", encoding="utf-8") as handle:
-            handle.write(text)
+        from .output import write_output
+
+        try:
+            write_output(output, text, getattr(args, "output_root", None))
+        except (OSError, ValueError) as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
     else:
         print(text, end="")
     return 0

@@ -8,7 +8,7 @@
 - code：`computer-usage-summary`
 - 页面：https://scys.com/skillhub/skills/skl_computer-usage-summary
 - 展示名：**电脑使用复盘**
-- 当前状态：v1.0.1 已于 2026-12-18 提交审核（`phase=submitted`，`status=scanning`，versionId 8667），通过后才对外可装。v1.0.0（2026-12-18）曾被驳回，5 条意见已整改并进入 1.0.1：①删除 participation.py 复用统计上报、隐私声明与代码对齐；②ActivityWatch 固定 v0.14.4 + SHA256，lark-cli 补 `@1.0.101` 安装/初始化/登录；③`--output` 统一走 output.py（授权根/拒覆盖/拒符号链接）；④`--project` 必须位于 `--project-root` 内；⑤文档删除自动 git push 指示。README 为英文在前中文在后双语版（已含 v0.14.4 与无遥测声明）
+- 当前状态：v1.0.1 于 2026-12-18 再次被驳回（3 条：welcome.py 的 --output 绕过 output.py；声明与行为冲突；maintenance.md:86 仍写 commit/push）。已修复：welcome 改用 write_output 并加测试；maintenance.md 改为「loop 本身不写 git 状态，提交仅在用户当次明确要求时」；manifest 升 v1.0.2。v1.0.0 曾被驳回的 5 条（删除 participation.py 遥测、固定 v0.14.4/SHA256 与 lark-cli @1.0.101 接入、--output 授权根、--project-root、删自动 git push）已包含在 1.0.1 及之后版本
 - v1.0.1 已包含：英文优先的双语 SKILL/README/manifest/agent 元数据与 `--welcome --lang en`；`--doctor` 环境自检与 `--trial` 试用跨售；账单判定 20% 阈值与弱匹配不加项目前缀、时长按 ceil 分钟、区间标题包含式结束日与「截至 HH:MM」、周月报「## 区间要点」、单日 JSON 含 11 列 `ledger`、日报标题带周X、中文错误文案（未来日期/空关键词/未知时区/未知配置字段/Screen Time 缺失与无权限）。下一版发版时更新本行与 changelog。
 - 元数据源：技能目录根级 `manifest.json`（本文件与它保持一致）
 - 标签 / 专题：未选

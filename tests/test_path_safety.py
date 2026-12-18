@@ -9,7 +9,7 @@ SCRIPTS = (
     / "skills/computer-usage-summary/scripts"
 )
 sys.path.insert(0, str(SCRIPTS))
-from summary_core import output, projects
+from summary_core import cli, output, projects
 
 
 class OutputSafetyTests(unittest.TestCase):
@@ -53,6 +53,16 @@ class OutputSafetyTests(unittest.TestCase):
             output.write_output(str(link), "x")
         self.assertIn("符号链接", str(caught.exception))
         self.assertEqual(real.read_text(), "keep")
+
+    def test_welcome_output_uses_authorized_root_and_refuses_overwrite(self):
+        self.assertEqual(
+            cli.main(["--welcome", "--output", str(self.other / "card.md")]), 2
+        )
+        self.assertFalse((self.other / "card.md").exists())
+        code = cli.main(["--welcome", "--output", "card.md"])
+        self.assertEqual(code, 0)
+        self.assertTrue((self.root / "card.md").read_text().startswith("电脑使用复盘"))
+        self.assertEqual(cli.main(["--welcome", "--output", "card.md"]), 2)
 
 
 class ProjectRootTests(unittest.TestCase):

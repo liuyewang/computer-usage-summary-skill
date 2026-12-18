@@ -1,6 +1,6 @@
 {
   "code": "computer-usage-summary",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "type": "skill",
   "source": "生财 SkillHub",
   "url": "https://scys.com/skillhub/skills/skl_computer-usage-summary",
@@ -38,5 +38,5 @@
       "when": "feishu.py upload 完成并回读校验通过后上报"
     }
   ],
-  "changelog": "移除了可选的复用统计上报（包内不再有任何第三方联网脚本），落盘与项目目录加上授权路径限制与拒覆盖，安装与飞书接入步骤补齐固定版本与依赖说明，并修复账单判定/时长/区间标题等展示问题。"
+  "changelog": "修复 --welcome 的 --output 绕过授权目录校验的问题（现与其它命令一样走 write_output：限授权根、拒符号链接、拒覆盖）；删除维护笔记里遗留的「修复后自动 commit/push」表述，使文档与「仅在用户明确要求时才提交」一致。"
 }

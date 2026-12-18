@@ -3,6 +3,7 @@ import importlib.util
 import os
 import pathlib
 import unittest
+import urllib.parse
 from unittest import mock
 from zoneinfo import ZoneInfo
 
@@ -389,6 +390,12 @@ class ActivityWatchSummaryTests(unittest.TestCase):
         self.assertEqual(len(afk_events), 1)
         self.assertIn("/buckets/new-window/events?", get_json.call_args_list[1].args[0])
         self.assertIn("/buckets/new-afk/events?", get_json.call_args_list[2].args[0])
+        for call in get_json.call_args_list[1:]:
+            query = urllib.parse.urlsplit(call.args[0]).query
+            self.assertEqual(urllib.parse.parse_qs(query), {
+                "start": ["2026-08-02T16:00:00+00:00"],
+                "end": ["2026-08-03T16:00:00+00:00"],
+            })
 
     def test_empty_activitywatch_events_are_unavailable(self):
         buckets = {

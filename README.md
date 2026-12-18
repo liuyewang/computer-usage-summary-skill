@@ -50,6 +50,24 @@ $skill-installer install https://github.com/liuyewang/computer-usage-summary-ski
 
 ## Usage
 
+For a single-day review with hidden window titles, run from the repository root:
+
+```bash
+python3 skills/computer-usage-summary/scripts/activitywatch_summary.py --review --date today
+```
+
+Optional local inputs include Screen Time totals, timestamped output summaries
+and app/domain exclusions. See the [review input formats](skills/computer-usage-summary/SKILL.md).
+Imported totals stay separate from ActivityWatch time. Output evidence adds no duration.
+For project estimates add `--project /path/to/Alpha` for each approved folder.
+This reads local HEAD commit IDs and dated progress headings. Codex session
+counts and exact thread-title matching require separate flags documented in
+the skill. Raw titles are omitted, but project names and commit IDs may be
+sensitive. Ambiguous time stays unassigned. Tool categories distinguish AI
+assistants and Ego Lite browsing without assuming a work purpose.
+
+The review supports Markdown and JSON and never triggers participation reporting.
+
 Ask Codex: `Summarize what I did today on my Mac.`
 
 Or run the bundled script directly:

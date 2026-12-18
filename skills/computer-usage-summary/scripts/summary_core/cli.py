@@ -16,7 +16,9 @@ def nonnegative_finite_float(value):
     try:
         parsed = float(value)
     except (TypeError, ValueError) as error:
-        raise argparse.ArgumentTypeError("must be a finite non-negative number") from error
+        raise argparse.ArgumentTypeError(
+            "must be a finite non-negative number"
+        ) from error
     if not math.isfinite(parsed) or parsed < 0:
         raise argparse.ArgumentTypeError("must be a finite non-negative number")
     return parsed
@@ -28,7 +30,9 @@ def build_parser():
     )
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--date", help="Local date in YYYY-MM-DD format or 'today'")
-    group.add_argument("--start", help="Inclusive local start date in YYYY-MM-DD format")
+    group.add_argument(
+        "--start", help="Inclusive local start date in YYYY-MM-DD format"
+    )
     parser.add_argument("--end", help="Inclusive local end date; required with --start")
     parser.add_argument(
         "--timezone",
@@ -42,7 +46,15 @@ def build_parser():
     )
     parser.add_argument(
         "--table",
-        choices=("report", "summary", "daily", "categories", "apps", "browser", "timeline"),
+        choices=(
+            "report",
+            "summary",
+            "daily",
+            "categories",
+            "apps",
+            "browser",
+            "timeline",
+        ),
         default="report",
         help="Table to render; report produces the complete Markdown report",
     )
@@ -52,7 +64,30 @@ def build_parser():
         default=DEFAULT_BROWSER_THRESHOLD,
         help="Display browser pages at or above this foreground duration; default 120",
     )
-    parser.add_argument("--output", help="Optional UTF-8 file path; otherwise write to standard output")
+    parser.add_argument(
+        "--output", help="Optional UTF-8 file path; otherwise write to standard output"
+    )
+    parser.add_argument(
+        "--review", action="store_true", help="Private single-day review"
+    )
+    parser.add_argument("--screen-time", help="Daily app totals in JSON or CSV")
+    parser.add_argument(
+        "--evidence", help="Timestamped output summaries in JSON or CSV"
+    )
+    parser.add_argument("--config", help="Review deny lists in JSON")
+    parser.add_argument(
+        "--project",
+        action="append",
+        default=[],
+        help="Authorized project directory (repeatable)",
+    )
+    parser.add_argument(
+        "--codex-sessions", help="Authorized Codex sessions root for listed projects"
+    )
+    parser.add_argument(
+        "--session-index",
+        help="Optional local Codex thread index for exact title matching",
+    )
     return parser
 
 
@@ -92,7 +127,35 @@ def main(argv=None, *, on_report=None):
         parser.error(str(error))
 
     local_start = dt.datetime.combine(start_day, dt.time.min, timezone)
-    local_end = dt.datetime.combine(end_day + dt.timedelta(days=1), dt.time.min, timezone)
+    local_end = dt.datetime.combine(
+        end_day + dt.timedelta(days=1), dt.time.min, timezone
+    )
+    if args.review:
+        from .review import build_review, render_review
+
+        if (
+            args.start
+            or args.end
+            or args.table != "report"
+            or args.format not in ("json", "markdown")
+        ):
+            parser.error("--review requires a single date and Markdown or JSON report")
+        try:
+            report = build_review(args, local_start, local_end, timezone_name)
+            _write_result(render_review(report, args.format), args.output)
+        except (ValueError, TypeError, OSError, OverflowError) as error:
+            parser.error(str(error))
+        return 0
+    if (
+        args.project
+        or args.codex_sessions
+        or args.session_index
+        or any(
+            option is not None
+            for option in (args.screen_time, args.evidence, args.config)
+        )
+    ):
+        parser.error("Review inputs require --review")
     try:
         window_events, afk_events = fetch_events(local_start, local_end, API)
     except ActivityWatchUnavailable as error:

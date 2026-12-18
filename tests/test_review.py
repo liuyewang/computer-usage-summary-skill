@@ -1,0 +1,266 @@
+import contextlib
+import io
+import json
+import os
+import pathlib
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+SCRIPTS = (
+    pathlib.Path(__file__).resolve().parents[1]
+    / "skills/computer-usage-summary/scripts"
+)
+sys.path.insert(0, str(SCRIPTS))
+from summary_core import cli, review
+
+
+class ReviewTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.folder = pathlib.Path(temp.name)
+        patch = mock.patch.object(review, "fetch_events")
+        self.fetch = patch.start()
+        self.addCleanup(patch.stop)
+        self.time = "2026-01-01T16:00:00Z"
+        self.windows = [self.event(app="Code", title="CANARY")]
+        self.fetch.return_value = (self.windows, [self.event(status="not-afk")])
+
+    def event(self, **data):
+        return {"timestamp": self.time, "duration": 60, "data": data}
+
+    def file(self, value, name="input.json"):
+        path = self.folder / name
+        path.write_text(
+            value if isinstance(value, str) else json.dumps(value), encoding="utf-8"
+        )
+        return str(path)
+
+    def run_review(self, *extra, fmt="json"):
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            status = cli.main(
+                [
+                    "--review",
+                    "--date",
+                    "2026-01-02",
+                    "--timezone",
+                    "Asia/Singapore",
+                    "--format",
+                    fmt,
+                    *extra,
+                ]
+            )
+        self.assertEqual(status, 0)
+        return json.loads(output.getvalue()) if fmt == "json" else output.getvalue()
+
+    def test_csv_excess_separate_and_evidence_has_no_duration(self):
+        screen = self.file(
+            "app,date,duration_seconds\nCode,2026-01-02,90\nCode,2026-01-01,500\n",
+            "s.csv",
+        )
+        points = self.file(
+            {
+                "events": [
+                    {
+                        "timestamp": self.time,
+                        "source": "Git",
+                        "app": "Code",
+                        "title": "Fix bug",
+                    },
+                    {"timestamp": "2026-01-01T15:59:59Z", "title": "Yesterday"},
+                ]
+            }
+        )
+        result = self.run_review("--screen-time", screen, "--evidence", points)
+        self.assertEqual(result["active_seconds"], 60)
+        self.assertEqual(result["screen_time"][0]["excess_seconds"], 30)
+        self.assertEqual(len(result["evidence"]), 1)
+        self.assertTrue(result["evidence"][0]["matched"])
+        self.assertEqual(result["focus"], "development")
+        self.assertEqual(len(result["suggestions"]), 3)
+        self.assertNotIn("CANARY", str(result))
+
+    def test_privacy_across_inputs_and_renderers(self):
+        self.windows.extend(
+            [
+                self.event(app="Private"),
+                self.event(app="Safari", title="Sub.HIDDEN.test"),
+            ]
+        )
+        args = [
+            "--config",
+            self.file(
+                {"deny_apps": ["PRIVATE"], "deny_domains": ["hidden.test"]}, "cfg.json"
+            ),
+            "--screen-time",
+            self.file([{"app": "Private", "duration_seconds": 600}], "s.json"),
+            "--evidence",
+            self.file(
+                [
+                    {"timestamp": self.time, "app": "Private", "title": "CANARY"},
+                    {"timestamp": self.time, "title": "Bearer CANARY"},
+                    {"timestamp": self.time, "title": "https://hidden.test/CANARY"},
+                ]
+            ),
+        ]
+        for fmt in ("json", "markdown"):
+            text = str(self.run_review(*args, fmt=fmt))
+            for value in ("Private", "CANARY", "Safari", "hidden.test"):
+                self.assertNotIn(value, text)
+            self.assertIn("已隐藏", text)
+
+    def test_coarse_only_no_fabricated_time(self):
+        self.fetch.side_effect = review.ActivityWatchUnavailable()
+        path = self.file({"apps": [{"app": "Code", "duration_seconds": 300}]})
+        result = self.run_review("--screen-time", path)
+        self.assertFalse(result["available"])
+        self.assertIsNone(result["active_seconds"])
+        self.assertEqual(result["timeline"], [])
+        self.assertIn("粗略", self.run_review("--screen-time", path, fmt="markdown"))
+
+    def test_evidence_only(self):
+        self.fetch.side_effect = review.ActivityWatchUnavailable()
+        result = self.run_review(
+            "--evidence", self.file([{"timestamp": self.time, "title": "Done"}])
+        )
+        self.assertIsNone(result["active_seconds"])
+        self.assertFalse(result["evidence"][0]["matched"])
+
+    def test_reject_missing_data_and_invalid_inputs(self):
+        self.fetch.side_effect = review.ActivityWatchUnavailable()
+        row = {"app": "Code", "duration_seconds": 10}
+        for args in [
+            [],
+            ["--screen-time", self.file([row, row], "dup.json")],
+            ["--screen-time", self.file([dict(row, duration_seconds=-1)], "neg.json")],
+            ["--evidence", self.file([{"timestamp": "2026-01-02T12:00:00"}])],
+            ["--config", self.file({"deny_app": ["Code"]}, "cfg.json")],
+            ["--start", "2026-01-02"],
+            ["--table", "apps"],
+        ]:
+            with (
+                self.subTest(args=args),
+                contextlib.redirect_stderr(io.StringIO()),
+                self.assertRaises(SystemExit),
+            ):
+                self.run_review(*args)
+
+    def test_evidence_inside_window_but_outside_active_time(self):
+        self.windows[0]["duration"] = 120
+        path = self.file(
+            [
+                {
+                    "timestamp": "2026-01-01T16:01:01Z",
+                    "app": "Code",
+                    "title": "Scheduled build",
+                }
+            ]
+        )
+        result = self.run_review("--evidence", path)
+        self.assertFalse(result["evidence"][0]["matched"])
+
+    def test_ai_and_browser_are_tools_not_inferred_tasks(self):
+        from summary_core.classify import classify_activity
+
+        for app in ("ChatGPT", "豆包", "Codex"):
+            self.assertEqual(classify_activity(app, "")["category"], "ai_assistant")
+        self.assertEqual(classify_activity("ego lite", "")["category"], "browsing")
+        self.assertEqual(classify_activity("Code", "")["category"], "development")
+
+    def test_overlap_alias_privacy_and_progress(self):
+        a = self.folder / "Alpha"
+        b = self.folder / "Bravo"
+        a.mkdir()
+        b.mkdir()
+        (a / "PROGRESS.md").write_text(
+            "# 2026-01-02 CANARY\n# 2026-01-03\n", encoding="utf-8"
+        )
+        self.windows[:] = [
+            self.event(app="Code", title="ExampleMarker"),
+            self.event(app="Code", title="ExampleMarker"),
+            dict(self.event(app="Code", title="Bravo"), duration=20),
+            self.event(app="Blocked", title="Bravo"),
+        ]
+        args = [
+            "--project",
+            str(a),
+            "--project",
+            str(b),
+            "--config",
+            self.file(
+                {
+                    "project_aliases": {"Alpha": ["ExampleMarker"]},
+                    "deny_apps": ["Blocked"],
+                }
+            ),
+        ]
+        report = self.run_review(*args)
+        self.assertEqual([i["foreground_seconds"] for i in report["projects"]], [40, 0])
+        self.assertEqual(report["unassigned_seconds"], 20)
+        self.assertEqual(report["projects"][0]["progress_lines"], {"PROGRESS.md": [1]})
+        self.assertIsNone(report["projects"][1]["commits"])
+        self.assertNotIn("CANARY", self.run_review(*args, fmt="markdown"))
+
+    def test_session_matching_excludes_children_wrong_day_and_duplicate_titles(self):
+        folder = self.folder / "Alpha"
+        folder.mkdir()
+        root = self.folder / "sessions"
+        old = root / "2025/12/01"
+        old.mkdir(parents=True)
+        for key, source, stamp in [
+            ("main", "vscode", self.time),
+            ("child", {"subagent": {}}, self.time),
+            ("earlier", "vscode", "2026-01-01T15:59:59Z"),
+        ]:
+            header = {
+                "type": "session_meta",
+                "payload": {"id": key, "source": source, "cwd": str(folder)},
+            }
+            event = {
+                "type": "event_msg",
+                "payload": {"type": "task_started"},
+                "timestamp": stamp,
+            }
+            (old / f"rollout-{key}.jsonl").write_text(
+                "\n".join(map(json.dumps, [header, event, event])), encoding="utf-8"
+            )
+            os.utime(old / f"rollout-{key}.jsonl", (1767283300, 1767283300))
+        name = "CANARY thread"
+        self.windows[:] = [self.event(app="ChatGPT", title=name)]
+        index = self.file(
+            json.dumps({"id": "main", "thread_name": name}), "index.jsonl"
+        )
+        args = [
+            "--project",
+            str(folder),
+            "--codex-sessions",
+            str(root),
+            "--session-index",
+            index,
+        ]
+        report = self.run_review(*args)
+        self.assertEqual(report["projects"][0]["codex_sessions"], 1)
+        self.assertEqual(report["projects"][0]["foreground_seconds"], 60)
+        self.assertNotIn(name, str(report))
+        with open(index, "a", encoding="utf-8") as stream:
+            stream.write("\n" + json.dumps({"id": "another", "thread_name": name}))
+        self.assertEqual(self.run_review(*args)["unassigned_seconds"], 60)
+
+    def test_git_boundaries_and_no_time_from_commits(self):
+        from summary_core import projects
+
+        folder = self.folder / "Alpha"
+        (folder / ".git").mkdir(parents=True)
+        self.fetch.side_effect = review.ActivityWatchUnavailable()
+        start = 1767283200
+        with mock.patch.object(
+            projects.subprocess,
+            "check_output",
+            return_value=f"{start} 1234567890abc\n{start + 86400} abcdef012345\n",
+        ):
+            report = self.run_review("--project", str(folder))
+        self.assertEqual(report["projects"][0]["commits"], ["1234567890"])
+        self.assertIsNone(report["active_seconds"])
+        self.assertIsNone(report["unassigned_seconds"])

@@ -38,8 +38,8 @@ def get_json(path, api=API):
 def fetch_events(start, end, api=API):
     query = urllib.parse.urlencode(
         {
-            "starttime": start.astimezone(dt.timezone.utc).isoformat(),
-            "endtime": end.astimezone(dt.timezone.utc).isoformat(),
+            "start": start.astimezone(dt.timezone.utc).isoformat(),
+            "end": end.astimezone(dt.timezone.utc).isoformat(),
         }
     )
     try:

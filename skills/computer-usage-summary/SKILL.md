@@ -15,6 +15,8 @@ Requires ActivityWatch with window and AFK watchers. Check watcher coverage befo
 
 Handle “总结今天”, “总结今日”, “我今天做了什么” and daily reviews with `--review`. Use the calendar workflow for “总结本周”, “总结上周” and monthly reviews. Return a concise report in the originating conversation. Never execute next-day plans automatically. Do not use legacy review writers.
 
+When maintaining this skill's own code, ledger text, tests or private config keys, read [references/maintenance.md](references/maintenance.md) first.
+
 ### Optional Feishu export / 可选飞书写表
 
 Default OFF. Do not contact Feishu for a summary, including one requested in Feishu. When the user asks for Feishu export or setup, first read [references/feishu.md](references/feishu.md). Only the user may opt in. A configured destination does not authorize an upload. Require explicit approval of each exact daily preview. Use only `scripts/feishu.py`. No automatic writes, overwrites, raw reports or range exports.

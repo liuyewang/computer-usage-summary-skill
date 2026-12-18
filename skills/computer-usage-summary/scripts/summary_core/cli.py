@@ -111,6 +111,11 @@ def build_parser():
         action="store_true",
         help="Pre-install trial from macOS Screen Time app usage; read-only, app level only",
     )
+    parser.add_argument(
+        "--welcome",
+        action="store_true",
+        help="Print the first-run onboarding card (what it does, how to start, what to ask)",
+    )
     return parser
 
 
@@ -151,6 +156,10 @@ def main(argv=None, *, on_report=None):
         from .trial import run as run_trial
 
         return run_trial(args)
+    if args.welcome:
+        from .welcome import run as run_welcome
+
+        return run_welcome(args)
     try:
         from .keywords import configuration
 

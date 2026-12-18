@@ -1,0 +1,39 @@
+{
+  "code": "computer-usage-summary",
+  "version": "1.0.0",
+  "type": "skill",
+  "source": "生财 SkillHub",
+  "url": "https://scys.com/skillhub/skills/skl_computer-usage-summary",
+  "displayName": "电脑使用复盘",
+  "description": "读取本机屏幕活动，生成每日/每周时间账单与复盘建议（本地处理，数据不出电脑）",
+  "examplePrompts": [
+    "总结一下我今天都做了什么",
+    "帮我生成本周的电脑使用复盘",
+    "看看这个月我的时间都花在哪些项目上",
+    "我是从什么时候开始做小红书的？",
+    "检查一下活动记录现在是否正常"
+  ],
+  "itCanHelpYou": [
+    "每天看清时间花在哪、值不值得",
+    "把低效时段和明天的优先事项写清楚",
+    "数据只在本机处理，窗口标题自动脱敏"
+  ],
+  "dependsOn": [],
+  "runEvents": [
+    {
+      "key": "doctor_checked",
+      "name": "完成环境自检",
+      "when": "运行 --doctor 并得到自检结论后上报"
+    },
+    {
+      "key": "review_generated",
+      "name": "生成复盘报告",
+      "when": "用 --review 生成单日、区间或项目复盘并返回报告后上报"
+    },
+    {
+      "key": "feishu_uploaded",
+      "name": "写入飞书表",
+      "when": "feishu.py upload 完成并回读校验通过后上报"
+    }
+  ]
+}

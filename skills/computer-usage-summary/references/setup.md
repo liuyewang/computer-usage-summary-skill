@@ -44,6 +44,6 @@ python3 scripts/activitywatch_summary.py --trial --date today --format json
 ```
 
 - 只读打开 `~/Library/Application Support/Knowledge/knowledgeC.db` 的 `/app/usage` 流（bundle id + 起止时间），输出 App 级分钟与记录段，App 名从已安装应用 Info.plist 解析。
-- 权限：运行 skill 的进程需要「完全磁盘访问权限」。本机实测：只给「终端」不够，因 Hermes gateway 由 launchd 的 `ai.hermes.gateway.plist` 拉起（`/usr/bin/osascript` → `~/.hermes/tools/python-3.14.9+…/bin/python3`），把该 python 可执行文件加入 FDA 后读取成功。
-- 2026-12-18 本机只读探测：`/app/usage` 10,187 行，最早 2026-12-01 14:30；12-17 合计 546 分钟 vs ActivityWatch 活跃 557 分钟（≈98%），ChatGPT 254 vs 246、ego lite 196 vs 207、豆包 45 vs 39。
+- 权限：TCC 把「完全磁盘访问权限」记在实际打开文件的进程身份上。Hermes gateway 由 launchd（`~/Library/LaunchAgents/ai.hermes.gateway.plist`）经 `/usr/bin/osascript` → `~/.hermes/tools/python-…/bin/python3` 拉起，不在终端 App 里；只给「终端」授权不会生效。把 gateway 实际使用的那个 python 可执行文件（必要时再加 `/usr/bin/osascript`）加入 系统设置 → 隐私与安全性 → 完全磁盘访问权限，再用 `--doctor` 的 screentime 行确认是否变成「可读」。
+- 完整性对照思路：ZOBJECT 的 Z* 时间是 Cocoa 秒（2001-01-01 UTC 起），按本地日切分区间后按 App 求和，与同一天 ActivityWatch 的活跃分钟和 top app 对比应在同一量级（约 ±3%）；差得多就先当试用数据不可信。`/app/usage` 的历史通常只从近几周开始，早于此的日期没有试用数据。
 - 局限：只有 App 级，无窗口标题、无 AFK、无切换次数、无项目归因；数据完整度依赖系统记录。不能当完整复盘，只能当免安装试用预览；`--doctor` 的 screentime 行会报告是否可读。

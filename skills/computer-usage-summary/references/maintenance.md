@@ -24,6 +24,14 @@ The user's copy lives at `~/Documents/ChatGPT/自建的skill/computer-usage-summ
 - `tests/test_doctor.py` mock `doctor._get`、`doctor.platform.system`、`os.path.isdir`、`os.path.exists`、`os.access` 来隔离环境；`NOW` 由 `FRESH` 时间戳 +40 s 推出，不要写死 epoch。
 - 新增检查项必须同时给出可执行的下一步命令（安装 / 启动 / 辅助功能授权 / 重启监测器），并保持只读：不自动安装、不自动重启、不改权限；Screen Time 数据库只做 `os.path.exists` + `os.access` 探测，绝不打开。
 
+## Screen Time trial (`--trial`)
+
+- 实现在 `summary_core/trial.py`；`cli.main()` 在 `args.doctor` 分支之后、日期/配置解析之前分流（`if args.trial:`）。只接受 `--date YYYY-MM-DD|today`；时区先读私人配置 `timezone` 再回退系统时区。
+- 数据源：`~/Library/Application Support/Knowledge/knowledgeC.db`，`sqlite3.connect(f"file:{path}?mode=ro&immutable=1", uri=True)`；只查 `ZOBJECT` 中 `ZSTREAMNAME='/app/usage'` 的 `ZVALUESTRING, ZSTARTDATE, ZENDDATE`。Z* 时间是 Cocoa 秒（2001-01-01 UTC 起）。按本地日裁剪区间后按 App 求和；bundle id 用 `/Applications`、`/System/Applications`、`~/Applications` 的 Info.plist 映射成名字，查不到取 bundle id 最后一段。
+- 数据库不可读（未授完全磁盘访问权限）必须抛带「完全磁盘访问权限」字样的 `ValueError`，不要返回空报告。
+- 输出永远标注 trial 限制（仅 App 级、无窗口标题/AFK/切换/项目归因），不能和 ActivityWatch 总数相加，也不能当作完整复盘。
+- `tests/test_trial.py` 用临时 sqlite 建三列 `ZOBJECT` 表（ZSTREAMNAME/ZVALUESTRING/ZSTARTDATE/ZENDDATE）、mock `trial._app_names`，验证日内裁剪、只读 `/app/usage` 流、render 保留试用说明、不可读报错。
+
 ## Test isolation
 
 - `tests/test_review.py` `setUp` patches `pathlib.Path.home` to a temp folder. Without that, the real `~/.config/computer-usage-summary/projects.json` (timezone, project_terms, matter_summary) leaks into fixtures and privacy assertions break (e.g. a fixture title surfacing as `matter`). Any new test that may read private config needs the same isolation.

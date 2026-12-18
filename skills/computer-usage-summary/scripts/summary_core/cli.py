@@ -82,7 +82,7 @@ def _write_result(result, output_path):
         print(result, end="" if result.endswith("\n") else "\n")
 
 
-def main(argv=None):
+def main(argv=None, *, on_report=None):
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
@@ -141,6 +141,8 @@ def main(argv=None):
         _write_result(render_table(summary, args.format, args.table), args.output)
     except OSError as error:
         parser.error(str(error))
+    if on_report is not None and summary["coverage_seconds"] > 0:
+        on_report()
     return 0
 
 

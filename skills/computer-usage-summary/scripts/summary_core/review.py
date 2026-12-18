@@ -11,7 +11,7 @@ from .analytics import activity_patterns, long_gaps, task_overlap
 from .classify import classify_activity
 from .intervals import afk_intervals, parse_time
 from .keywords import attribute
-from .ledger import markdown, rows_for
+from .ledger import groups as ledger_groups, markdown, rows_for
 from .models import format_duration
 from .reports import summarize_period
 from .source import ActivityWatchUnavailable, fetch_events
@@ -253,10 +253,26 @@ def build_review(args, start, end, zone, cache=None):
         else "留一条带时间的成果摘要，方便明天核对。",
     ]
     if patterns["blocks"]:
-        top = max(patterns["blocks"], key=lambda block: block.get("active_seconds", 0))
-        if top.get("matter"):
+        top_matter = None
+        try:
+            merged = ledger_groups(
+                {
+                    "date": start.date().isoformat(),
+                    "cutoff": end.isoformat(),
+                    "patterns": patterns,
+                }
+            )
+            kept = [
+                g for g in merged if (g["end"] - g["start"]).total_seconds() >= 300
+            ]
+            if kept:
+                best = max(kept, key=lambda g: (g["seconds"], -g["start"].timestamp()))
+                top_matter = best.get("matter")
+        except (ValueError, KeyError, TypeError):
+            top_matter = None
+        if top_matter:
             suggestions[0] = (
-                f"继续推进「{top['matter']}」：先写一条验收条件，结束时核对文件、测试或发布结果。"
+                f"继续推进「{top_matter}」：先写一条验收条件，结束时核对文件、测试或发布结果。"
             )
         peak = max(patterns["blocks"], key=lambda block: block["switches"])
         if peak["switches"] >= 10:
@@ -407,7 +423,9 @@ def render_review(data, fmt):
         )
         lines.extend(
             f"- {key} · {duration(value)}"
-            for key, value in data["category_totals"].items()
+            for key, value in sorted(
+                data["category_totals"].items(), key=lambda item: -item[1]
+            )
         )
     else:
         lines.append("缺少前台记录，无法判断。")

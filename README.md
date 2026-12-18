@@ -14,6 +14,15 @@ workflow targets macOS. Reviews run locally by default. Optional Feishu exports 
 
 在 macOS 上用 ActivityWatch 复盘每日、每周和每月的电脑使用情况。默认本地处理。飞书写表需要用户主动开启并逐次确认预览。
 
+## What this fork adds
+
+- `--welcome` —— 一步上手卡片：能做什么、三步开始、常用问法、可选能力（中文）
+- `--doctor` —— 只读自检：ActivityWatch 是否安装/运行、数据桶与新鲜度、Screen Time 可读性、`projects.json` 合法性，并给出下一步命令
+- `--trial` —— macOS 免安装试用：只读系统屏幕使用时间，输出 App 级分钟（需完全磁盘访问权限；无窗口标题/AFK/切换）
+- `--review` —— 11 列时间账单（事项由本地规则从窗口标题提炼，≤20 字，需在私人配置开 `matter_summary`）+ 主投入/有效在岗跨度/明天优先三条带证据结论
+- `--history --keyword X` —— 关键词首次出现/首次达 5 分钟日期
+- SkillHub 发布说明与 README 留档：`skills/computer-usage-summary/references/skillhub.md`
+
 ## Requirements
 
 - macOS

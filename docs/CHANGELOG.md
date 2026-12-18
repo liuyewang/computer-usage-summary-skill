@@ -4,6 +4,13 @@ This is a privacy-safe product and validation log. It records decisions and
 feedback themes, never ActivityWatch events, window titles, URLs, account
 names, local paths, or behavioral telemetry.
 
+## 2026-12-18 - Local onboarding and evidence-based daily reviews
+
+- Added `--welcome` onboarding card, `--doctor` read-only self-check (app, API, buckets, freshness, Screen Time readability, private config validation) and `--trial` macOS Screen Time app-level preview.
+- Daily ledger is now 11 columns with optional local `matter` gist, project attribution via private keyword terms, evidence-based conclusions, long-gap tips and next-day priority.
+- Added `--history --keyword` lookup and documented the SkillHub package record in `references/skillhub.md`.
+- Privacy: raw window titles stay local; `matter` summaries are short rule-based gists; Screen Time database is opened read-only and never exported.
+
 ## 2026-11-10 - v0.3.0 Modular Reports and Deterministic Activity Summaries
 
 - Split the executable into tested, standard-library-only modules for source

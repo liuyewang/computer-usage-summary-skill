@@ -184,8 +184,13 @@ def run(args):
     data = summarize(start, end, zone, name)
     output = render(data, getattr(args, "format", "markdown") if getattr(args, "format", "markdown") in ("json", "markdown") else "markdown")
     if getattr(args, "output", None):
-        with open(args.output, "w", encoding="utf-8") as handle:
-            handle.write(output)
+        from .output import write_output
+
+        try:
+            write_output(args.output, output, getattr(args, "output_root", None))
+        except (OSError, ValueError) as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
     else:
         print(output, end="")
     return 0 if data["available"] else 1

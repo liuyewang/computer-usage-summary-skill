@@ -1,14 +1,25 @@
 # 可选的飞书日报扩展 / Optional Feishu daily export
 
-默认关闭。普通日报、周报、月报和项目追溯都不调用飞书。飞书对话里的“总结今日”只要求回复，不代表同意写表。使用现有工作簿的读者会看到新表页。关闭扩展不会删除已写入的表页或撤销飞书账号的原有权限。此开关与复用统计独立。
+默认关闭。普通日报、周报、月报和项目追溯都不调用飞书。飞书对话里的“总结今日”只要求回复，不代表同意写表。使用现有工作簿的读者会看到新表页。关闭扩展不会删除已写入的表页或撤销飞书账号的原有权限。
 
-## 用户本人开启或关闭
+## 准备：lark-cli（外部 CLI）
 
-先确认本机已有 lark-cli、已登录的用户身份和对应工作簿的读写权限。使用仓库外的私人 JSON 配置，可沿用旧的按月配置。不要把配置、真实表格链接或凭据提交到代码库。示例中的名称和链接均需替换。
+飞书写表复用本机已登录的 lark-cli（飞书官方开源 CLI，仓库 https://github.com/larksuite/cli）。扩展默认关闭，不用飞书时不需要它。
+
+1. 安装固定版本（Node ≥16）：`npm install -g @larksuite/cli@1.0.101`
+2. 初始化自建应用凭据（应用需在飞书开放平台开通电子表格读写与云文档权限）：
+   `lark-cli config init --app-id <你的飞书应用 app_id> --app-secret-stdin --brand feishu`
+   按提示从 stdin 输入 app secret；不要把 secret 写进文件或聊天。
+3. 设备流登录并核对身份：`lark-cli auth login --profile <PROFILE> --domain sheets`，再运行 `lark-cli auth status --profile <PROFILE>` 看到 user 身份有效。
+4. 命令与参数以 `lark-cli --help` / `lark-cli sheets --help` 为准；本 Skill 只调用其 sheets 相关命令，profile 与工作簿目标来自私人配置。
+
+同时先确认本机已有 lark-cli、已登录的用户身份和对应工作簿的读写权限。使用仓库外的私人 JSON 配置，可沿用旧的按月配置。不要把配置、真实表格链接或凭据提交到代码库。示例中的名称和链接均需替换。
 
 ```json
 {"months":{"2026-01":{"lark_profile":"example","workbook_url":"https://example.feishu.cn/sheets/Example123","sheet_name_format":"auto"}}}
 ```
+
+## 用户本人开启或关闭
 
 从本 Skill 目录运行下列命令。仅用户本人可以运行 enable，在交互终端阅读说明并输入 YES。助手不得代为输入、修改开关文件或绕过扩展写表。
 
@@ -35,7 +46,7 @@ Feishu is off by default. Only the user may enable it interactively. Never treat
 ## 月度目标与补录
 
 - 私人配置默认为 `~/.config/computer-usage-summary/months.json`。每月只追加已核实的月份、身份及工作簿，不复制上月链接充当新目标。内容改变后由用户重新启用。Sheet1 为独立汇总，禁止选择或修改。只允许新建日期页。
-- 若 profile 位于 Hermes 独立配置，登录、查询状态、preview 和 upload 必须在同一个指定 HERMES_HOME 的环境中运行。先用 `lark-cli auth status --profile PROFILE` 核对应用和用户身份。找不到 profile 时先检查环境，不切换默认账号或自动重建。
+- 若 profile 位于隔离的配置目录（例如某个宿主环境为 lark-cli 单独指定了配置根环境变量），登录、查询状态、preview 和 upload 必须在同一个指定该环境变量的环境中运行。先用 `lark-cli auth status --profile PROFILE` 核对应用和用户身份。找不到 profile 时先检查环境，不切换默认账号或自动重建。
 - 计划写入前，由用户本人运行 `lark-cli auth login --profile PROFILE --domain sheets` 完成授权，PROFILE 取对应月份的 lark_profile。确认实际账号和权限。若需要保留其他业务域，先核对现有范围再选择授权命令。授权与预览确认不能互相替代。
 - 批量 **本地** 草稿用 `python3 scripts/activitywatch_summary.py --review --start YYYY-MM-DD --end YYYY-MM-DD --format json`，查看每个 `days[].ledger`。单日同版式离线检查可用 `python3 scripts/activitywatch_summary.py --review --date YYYY-MM-DD --format json | python3 scripts/feishu.py draft`，不开启也不联网访问飞书。
 - 正式补录按天重新生成单日 JSON，同一份输入先 preview，获得当前预览的明确确认后再 upload。遇到已有表页跳过，任何不确定回执先核查。禁止以定时任务、循环或旧仓库脚本批量写入。

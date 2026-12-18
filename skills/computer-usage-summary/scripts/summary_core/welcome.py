@@ -9,8 +9,9 @@ TEXT = """电脑使用复盘 · 上手卡片
 
 第一次用，按这个顺序
 1. 先问一句：「活动记录正常吗」——我会检查采集和权限，告诉你缺什么、怎么补
-2. 还没装 ActivityWatch？macOS 可以在终端跑：brew install --cask activitywatch
-   （其他系统去 https://activitywatch.net 下载）；启动后系统会请求「辅助功能」权限，允许即可
+2. 还没装 ActivityWatch？用官方固定版本 v0.14.4 安装包（按系统选择 dmg/exe/zip）：
+   https://github.com/ActivityWatch/activitywatch/releases/tag/v0.14.4
+   macOS 安装步骤（含 SHA256 校验）见 references/setup.md；启动后允许「辅助功能」权限
 3. 可以开始了，直接问：
    「总结一下我今天做了什么」
    「帮我生成本周的电脑使用复盘」
@@ -53,8 +54,9 @@ What it does
 
 First time? Follow this order
 1. Ask: "is activity tracking working?" — I check capture and permissions and tell you what is missing
-2. No ActivityWatch yet? On macOS run: brew install --cask activitywatch
-   (other systems: https://activitywatch.net). Allow the Accessibility prompt on first launch
+2. No ActivityWatch yet? Install the pinned v0.14.4 release:
+   https://github.com/ActivityWatch/activitywatch/releases/tag/v0.14.4
+   (macOS dmg steps with SHA256 check: references/setup.md). Allow the Accessibility prompt on first launch
 3. Then just ask:
    "Summarize what I did today"
    "Give me a weekly review of my computer usage"

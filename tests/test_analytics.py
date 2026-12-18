@@ -183,6 +183,8 @@ class AnalyticsTests(unittest.TestCase):
                     "2025-01-02",
                     "--project",
                     str(folder),
+                    "--project-root",
+                    str(folder.parent),
                     "--history",
                 )
             self.assertEqual(data["active_seconds"], 10)
@@ -231,6 +233,8 @@ class AnalyticsTests(unittest.TestCase):
                         "2025-01-01",
                         "--project",
                         str(folder),
+                        "--project-root",
+                        str(folder.parent),
                         "--codex-sessions",
                         str(root),
                     )

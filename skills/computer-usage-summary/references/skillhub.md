@@ -8,7 +8,7 @@
 - code：`computer-usage-summary`
 - 页面：https://scys.com/skillhub/skills/skl_computer-usage-summary
 - 展示名：**电脑使用复盘**
-- 当前状态：v1.0.0 于 2026-12-18 提交审核（`phase=submitted`，`status=scanning`），通过后才对外可装；README 已更新为英文在前、中文在后双语版
+- 当前状态：v1.0.0（2026-12-18）审核被驳回，5 条意见已整改：①删除 participation.py 复用统计上报、隐私声明与代码对齐；②ActivityWatch 固定 v0.14.4 + SHA256，lark-cli 补 `@1.0.101` 安装/初始化/登录；③`--output` 统一走 output.py（授权根/拒覆盖/拒符号链接）；④`--project` 必须位于 `--project-root` 内；⑤文档删除自动 git push 指示。整改后以 v1.0.1 重新提交（changelog 见 manifest）；README 为英文在前中文在后双语版
 - 待发 v1.0.1（本地 main 已累计，审核通过后合并发版）：英文优先的双语 SKILL/README/manifest/agent 元数据与 `--welcome --lang en`；`--doctor` 环境自检与 `--trial` 试用跨售；账单判定 20% 阈值与弱匹配不加项目前缀、时长按 ceil 分钟、区间标题包含式结束日与「截至 HH:MM」、周月报「## 区间要点」、单日 JSON 含 11 列 `ledger`、日报标题带周X、中文错误文案（未来日期/空关键词/未知时区/未知配置字段/Screen Time 缺失与无权限）；发布时在本文件补发版号与变更摘要。
 - 元数据源：技能目录根级 `manifest.json`（本文件与它保持一致）
 - 标签 / 专题：未选
@@ -60,10 +60,10 @@ It is followed by three evidence-backed findings (main time investment; effectiv
 
 ## Before you start
 
-1. Install ActivityWatch (free, open source) — macOS: `brew install --cask activitywatch`, or download from activitywatch.net; keep only the window and AFK watchers running
+1. Install ActivityWatch (free, open source), pinned release v0.14.4 — macOS: download activitywatch-v0.14.4-macos-arm64.dmg (Apple Silicon) or activitywatch-v0.14.4-macos-x86_64.dmg (Intel) from https://github.com/ActivityWatch/activitywatch/releases/tag/v0.14.4 and verify the SHA256 listed in references/setup.md; other systems: pick the v0.14.4 package for your OS on the same page; keep only the window and AFK watchers running
 2. Run a self-check: `python3 scripts/activitywatch_summary.py --doctor` (or just ask "is activity tracking working?"); it prints the next command when something is missing
 3. Optional: project keywords in `~/.config/computer-usage-summary/projects.json`
-4. Optional: Feishu daily sheet export (off by default; preview and confirm each write)
+4. Optional: Feishu daily sheet export (off by default; needs a Feishu account and the external lark-cli CLI — install/login steps in references/feishu.md; preview and confirm each write)
 5. Optional: Screen Time trial (macOS) reads system Screen Time and needs Full Disk Access; app-level minutes only
 
 ## How to use it
@@ -85,7 +85,7 @@ It is followed by three evidence-backed findings (main time investment; effectiv
 
 ## Privacy
 
-All activity data is processed locally; the only optional external write is the Feishu sheet you confirm each time. Apps or domains can be blocked via deny_apps / deny_domains.
+All activity data is processed locally; the skill contains no telemetry or third-party upload script. The only network calls are the local ActivityWatch API (127.0.0.1) and, when you enable it yourself, lark-cli writing the Feishu sheet you confirm each time. Apps or domains can be blocked via deny_apps / deny_domains.
 
 ---
 
@@ -118,10 +118,10 @@ All activity data is processed locally; the only optional external write is the 
 
 ### 使用前准备
 
-1. **安装 ActivityWatch**（免费开源，本地记录前台窗口与是否离开）。macOS 可 `brew install --cask activitywatch`，或从官网 activitywatch.net 下载；启动后确认 window 和 AFK 两个 watcher 在运行。只开这两个即可，不需要浏览器扩展或云同步。
+1. **安装 ActivityWatch**（免费开源，本地记录前台窗口与是否离开）：固定版本 v0.14.4，到官方 release 页 https://github.com/ActivityWatch/activitywatch/releases/tag/v0.14.4 下载对应系统安装包（macOS 选 activitywatch-v0.14.4-macos-arm64.dmg 或 x86_64.dmg，步骤与 SHA256 校验见 references/setup.md）；启动后确认 window 和 AFK 两个 watcher 在运行。只开这两个即可，不需要浏览器扩展或云同步。
 2. **跑一次自检**：`python3 scripts/activitywatch_summary.py --doctor`，看到「结论：OK，正在记录」再开始复盘；未通过时会直接给出下一步命令（安装、启动、辅助功能授权）。
 3. **可选：项目关键词** 写在 `~/.config/computer-usage-summary/projects.json`，用来把窗口标题里的词归到你的项目。
-4. **可选：飞书日报导出** 默认关闭，需要飞书账号和 lark-cli，且只有你本人开启后才会写表。
+4. **可选：飞书日报导出** 默认关闭，需要飞书账号和外部 CLI lark-cli（安装、初始化与登录见 references/feishu.md），且只有你本人开启后才会写表。
 5. **可选：免安装试用（macOS）** 用系统「屏幕使用时间」的记录给一个 App 级预览，需要在 系统设置 → 隐私与安全性 → 完全磁盘访问权限 里给运行 AI 客户端的进程授权。
 
 ### 推荐使用流程
@@ -143,7 +143,7 @@ All activity data is processed locally; the only optional external write is the 
 
 ### 隐私
 
-所有活动数据只在本机处理，唯一可选的对外写入是你逐次确认后的飞书表格；可用配置屏蔽指定应用或域名（deny_apps / deny_domains）。
+所有活动数据只在本机处理，包内含没有任何遥测或第三方上传脚本；唯一的联网是访问本机 ActivityWatch API（127.0.0.1），以及你本人开启飞书扩展后由 lark-cli 写入你逐次确认的飞书表格。可用配置屏蔽指定应用或域名（deny_apps / deny_domains）。
 
 ## 同步步骤
 

@@ -84,6 +84,12 @@ def build_parser():
         "--output", help="Optional UTF-8 file path; otherwise write to standard output"
     )
     parser.add_argument(
+        "--output-root",
+        action="append",
+        default=[],
+        help="Authorized directory for --output (repeatable; default: current directory)",
+    )
+    parser.add_argument(
         "--review", action="store_true", help="Local daily or calendar review"
     )
     parser.add_argument("--screen-time", help="Daily app totals in JSON or CSV")
@@ -96,6 +102,12 @@ def build_parser():
         action="append",
         default=[],
         help="Authorized project directory (repeatable)",
+    )
+    parser.add_argument(
+        "--project-root",
+        action="append",
+        default=[],
+        help="Root directory that every --project path must stay inside (repeatable; default: current directory)",
     )
     parser.add_argument(
         "--codex-sessions", help="Authorized Codex sessions root for listed projects"
@@ -155,10 +167,11 @@ def date_range(args, timezone):
     return start_day, end_day
 
 
-def _write_result(result, output_path):
+def _write_result(result, output_path, roots=None):
     if output_path:
-        with open(output_path, "w", encoding="utf-8", newline="") as file:
-            file.write(result)
+        from .output import write_output
+
+        write_output(output_path, result, roots)
     else:
         print(result, end="" if result.endswith("\n") else "\n")
 
@@ -239,12 +252,13 @@ def main(argv=None, *, on_report=None):
                     build_review(args, local_start, local_end, timezone_name),
                     args.format,
                 )
-            _write_result(result, args.output)
+            _write_result(result, args.output, args.output_root)
         except (ValueError, TypeError, OSError, OverflowError) as error:
             parser.error(str(error))
         return 0
     if (
         args.project
+        or args.project_root
         or args.history
         or args.period
         or args.old_host
@@ -268,8 +282,8 @@ def main(argv=None, *, on_report=None):
             "range_end": local_end.isoformat(),
         }
         try:
-            _write_result(render_table(summary, args.format, args.table), args.output)
-        except OSError as output_error:
+            _write_result(render_table(summary, args.format, args.table), args.output, args.output_root)
+        except (OSError, ValueError) as output_error:
             parser.error(str(output_error))
         return 1
 
@@ -301,8 +315,8 @@ def main(argv=None, *, on_report=None):
 
     filter_browser_pages(summary, args.min_tab_seconds)
     try:
-        _write_result(render_table(summary, args.format, args.table), args.output)
-    except OSError as error:
+        _write_result(render_table(summary, args.format, args.table), args.output, args.output_root)
+    except (OSError, ValueError) as error:
         parser.error(str(error))
     if on_report is not None and summary["coverage_seconds"] > 0:
         on_report()

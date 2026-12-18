@@ -53,18 +53,15 @@ def collect(now=None, hostname=None, requested_zone=None):
             }
         )
         if not exists:
-            if shutil.which("brew"):
-                steps.append("brew install --cask activitywatch")
-            else:
-                steps.append(
-                    "从 https://activitywatch.net 下载 macOS 版安装，或先装 Homebrew 再 brew install --cask activitywatch"
-                )
+            steps.append(
+                "从固定版本 v0.14.4 官方 release 安装（macOS 步骤与 SHA256 见 references/setup.md）：https://github.com/ActivityWatch/activitywatch/releases/tag/v0.14.4"
+            )
     else:
         checks.append(
             {
                 "id": "app",
                 "status": "info",
-                "detail": f"{os_name} 平台：请从 https://activitywatch.net 安装 ActivityWatch",
+                "detail": f"{os_name} 平台：请从固定版本 release 页 https://github.com/ActivityWatch/activitywatch/releases/tag/v0.14.4 安装 ActivityWatch",
             }
         )
 
@@ -258,8 +255,13 @@ def run(args):
     data = collect(requested_zone=_preferred_zone(args))
     text = render(data, getattr(args, "format", "markdown") if getattr(args, "format", "markdown") in ("json", "markdown") else "markdown")
     if getattr(args, "output", None):
-        with open(args.output, "w", encoding="utf-8") as handle:
-            handle.write(text)
+        from .output import write_output
+
+        try:
+            write_output(args.output, text, getattr(args, "output_root", None))
+        except (OSError, ValueError) as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
     else:
         print(text, end="")
     return 0 if data["ok"] else 1

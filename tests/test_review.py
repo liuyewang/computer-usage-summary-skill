@@ -197,6 +197,8 @@ class ReviewTests(unittest.TestCase):
             str(a),
             "--project",
             str(b),
+            "--project-root",
+            str(a.parent),
             "--config",
             self.file(
                 {
@@ -244,6 +246,8 @@ class ReviewTests(unittest.TestCase):
         args = [
             "--project",
             str(folder),
+            "--project-root",
+            str(folder.parent),
             "--codex-sessions",
             str(root),
             "--session-index",
@@ -269,7 +273,7 @@ class ReviewTests(unittest.TestCase):
             "check_output",
             return_value=f"{start} 1234567890abc\n{start + 86400} abcdef012345\n",
         ):
-            report = self.run_review("--project", str(folder))
+            report = self.run_review("--project", str(folder), "--project-root", str(folder.parent))
         self.assertEqual(report["projects"][0]["commits"], ["1234567890"])
         self.assertIsNone(report["active_seconds"])
         self.assertIsNone(report["unassigned_seconds"])

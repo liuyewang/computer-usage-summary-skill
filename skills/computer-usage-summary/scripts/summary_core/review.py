@@ -206,6 +206,7 @@ def build_review(args, start, end, zone, cache=None):
             _safe,
             cache,
             spans,
+            getattr(args, "project_root", None),
         )
     title_projects = (
         attribute(terms, visible, active, start, end, patterns["blocks"], _safe)

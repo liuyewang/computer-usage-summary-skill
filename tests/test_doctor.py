@@ -61,7 +61,7 @@ class DoctorTests(unittest.TestCase):
         data = self.collect(OSError("connection refused"), isdir=False)
         self.assertFalse(data["ok"])
         steps = " ".join(data["next_steps"])
-        self.assertIn("brew install --cask activitywatch", steps)
+        self.assertIn("activitywatch/releases/tag/v0.14.4", steps)
         self.assertIn("open -a ActivityWatch", steps)
         self.assertIn("辅助功能", steps)
         text = doctor.render(data)

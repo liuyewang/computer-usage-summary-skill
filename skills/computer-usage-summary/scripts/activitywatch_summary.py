@@ -17,6 +17,4 @@ os = _os
 from summary_core.cli import main
 
 if __name__ == "__main__":
-    from participation import success
-
-    raise SystemExit(main(on_report=success))
+    raise SystemExit(main())

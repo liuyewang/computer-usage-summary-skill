@@ -26,7 +26,11 @@ def nonnegative_finite_float(value):
 
 def build_parser():
     parser = argparse.ArgumentParser(
-        description="Summarize local ActivityWatch foreground and AFK events."
+        description="Summarize local ActivityWatch foreground and AFK events.",
+        epilog=(
+            "Quick start: --welcome (onboarding card) · --doctor (self-check) · "
+            "--review --date today (daily review) · --review --period week (weekly review)"
+        ),
     )
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--date", help="Local date in YYYY-MM-DD format or 'today'")
@@ -48,7 +52,7 @@ def build_parser():
     parser.add_argument("--end", help="Inclusive local end date; required with --start")
     parser.add_argument(
         "--timezone",
-        help="IANA timezone name; defaults to the Mac system timezone",
+        help="IANA timezone name; defaults to the configured timezone, then the OS timezone",
     )
     parser.add_argument(
         "--format",

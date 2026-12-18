@@ -36,3 +36,4 @@ Feishu is off by default. Only the user may enable it interactively. Never treat
 - 计划写入前，由用户本人运行 `lark-cli auth login --profile PROFILE --domain sheets` 完成授权，PROFILE 取对应月份的 lark_profile。确认实际账号和权限。若需要保留其他业务域，先核对现有范围再选择授权命令。授权与预览确认不能互相替代。
 - 批量 **本地** 草稿用 `python3 scripts/activitywatch_summary.py --review --start YYYY-MM-DD --end YYYY-MM-DD --format json`，查看每个 `days[].ledger`。单日同版式离线检查可用 `python3 scripts/activitywatch_summary.py --review --date YYYY-MM-DD --format json | python3 scripts/feishu.py draft`，不开启也不联网访问飞书。
 - 正式补录按天重新生成单日 JSON，同一份输入先 preview，获得当前预览的明确确认后再 upload。遇到已有表页跳过，任何不确定回执先核查。禁止以定时任务、循环或旧仓库脚本批量写入。
+- 开口承诺写表或跑 preview 之前先运行 `python3 scripts/feishu.py status`：返回 `disabled` 时停止，把 enable 命令原样交给用户本人执行，不预览、不问确认、不替用户改开关文件；`lark-cli auth status` 里 user 身份为空或 ok=false 时同理，先让用户本人完成设备流授权。

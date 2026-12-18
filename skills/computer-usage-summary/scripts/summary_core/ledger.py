@@ -165,12 +165,7 @@ def rows_for(report):
             short += block["seconds"]
             continue
         kept.append(block)
-        span = int(
-            (
-                b.replace(second=0, microsecond=0) - a.replace(second=0, microsecond=0)
-            ).total_seconds()
-            / 60
-        )
+        span = max(1, math.ceil(total / 60))
         names = "、".join(block["projects"])
         evidence = "、".join(
             f"{k} {v / 60:.1f}分" for k, v in block["title_seconds"].most_common()

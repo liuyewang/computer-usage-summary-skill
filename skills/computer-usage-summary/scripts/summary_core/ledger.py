@@ -225,16 +225,19 @@ def rows_for(report):
     unknown_seconds = report["untracked_seconds"]
 
     add("复盘结论")
+    if ranked:
+        first_text = desc(ranked[0])
+        second = next((b for b in ranked[1:] if desc(b) != first_text), None)
+        lead = f"主要时间投入：{first_text}（{ranked[0]['seconds'] / 60:.0f} 分钟）"
+        if second is not None:
+            lead += f"；其次 {desc(second)}（{second['seconds'] / 60:.0f} 分钟）。"
+        else:
+            lead += "。"
+    else:
+        lead = f"未识别到可归属事项；活跃 {active}，未记录 {unknown}。"
     add(
         "1",
-        f"主要时间投入：{desc(ranked[0])}（{ranked[0]['seconds'] / 60:.0f} 分钟）"
-        + (
-            f"；其次 {desc(ranked[1])}（{ranked[1]['seconds'] / 60:.0f} 分钟）。"
-            if len(ranked) > 1
-            else "。"
-        )
-        if ranked
-        else f"未识别到可归属事项；活跃 {active}，未记录 {unknown}。",
+        lead,
         "",
         "",
         "账单事项按活跃分钟排序（只证明在做，不代表做成）",

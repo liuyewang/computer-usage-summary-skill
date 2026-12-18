@@ -129,7 +129,7 @@ def collect(now=None, hostname=None, requested_zone=None):
                         {
                             "id": f"fresh-{kind}",
                             "status": "ok",
-                            "detail": f"{bid} 最新事件 {age:.1f} 分钟前",
+                            "detail": f"{bid} 最新事件 {age / 60:.1f} 分钟前",
                         }
                     )
         if not buckets:

@@ -53,6 +53,7 @@ class DoctorTests(unittest.TestCase):
         self.assertTrue(data["ok"])
         ids = {c["id"]: c for c in data["checks"]}
         self.assertEqual(ids["fresh-window"]["status"], "ok")
+        self.assertIn("0.7 分钟前", ids["fresh-window"]["detail"])
         self.assertEqual(data["next_steps"], [])
         self.assertEqual(data["timezone"], "Asia/Shanghai")
 

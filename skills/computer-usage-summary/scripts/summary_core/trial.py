@@ -95,6 +95,7 @@ def summarize(start, end, zone, name, path=DB):
     return {
         "trial": True,
         "date": start.date().isoformat(),
+        "cutoff": end.isoformat(),
         "timezone": name,
         "source": "macOS Screen Time (knowledgeC.db, read-only)",
         "limits": "仅 App 级分钟；无窗口标题、无 AFK、无切换次数、无项目归因",
@@ -119,10 +120,12 @@ def render(data, fmt="markdown"):
             f"# macOS Screen Time 试用复盘 · {data['date']}\n"
             "当天没有可用的 Screen Time 记录。\n"
         )
+    cut = data.get("cutoff") or ""
+    partial = cut[:10] == data["date"] and cut[11:19] not in ("", "00:00:00")
     lines = [
-        f"# macOS Screen Time 试用复盘 · {data['date']} ({data['timezone']})",
+        f"# macOS Screen Time 试用复盘 · {data['date']} ({data['timezone']})" + (f" · 截至 {cut[11:16]}" if partial else ""),
         f"来源：{data['source']}；{data['limits']}",
-        f"当日 App 使用合计 {data['active_seconds'] / 60:.0f} 分钟（{len(data['rows'])} 个 App）",
+        f"当日 App 使用合计 {data['active_seconds'] / 60:.0f} 分钟（{len(data['rows'])} 个 App）" + ("（今天未结束）" if partial else ""),
         "",
         "| App | 分钟 | 记录段 |",
         "| --- | --- | --- |",

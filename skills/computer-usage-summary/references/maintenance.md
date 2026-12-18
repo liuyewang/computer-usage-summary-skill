@@ -17,6 +17,13 @@ The user's copy lives at `~/Documents/ChatGPT/自建的skill/computer-usage-summ
 - `matter_summary` is boolean-checked and opt-in. It adds `matter` (≤20 chars) and `matter_seconds` per block, derived locally from sanitized titles; never send raw titles through. Anything stored in `matter` must pass `ledger.label()`: allowed characters are `[\w\u4e00-\u9fff ()（）\-、·]`, the first char must be a letter/CJK/underscore, and the value must not start with `=+-@`, otherwise `rows_for()` raises "Use short plain project labels…". Strip leading parentheses/bullets in the gist generator.
 - `matter` should be dropped for hidden (`[已隐藏]`), URL-like (`[URL omitted]`), generic page titles (新标签页, 登录, 简单问答, 小程序, 全局, 询问, 账号信息) and pure app names; otherwise the 事项 column degrades into noise. Two-character gists are dropped except the whitelist 热榜 and 映稿 (see `test_matter_gist_filters_noise`). A project prefix (`项目：事项`) is added only when exactly one project matched the block — with two matched projects the prefix would misattribute the gist.
 
+## 自检命令（`--doctor`）
+
+- 实现在 `summary_core/doctor.py`，`cli.main()` 在日期/配置解析之前分流（`if args.doctor:`），不进入 `--review` 分支；默认 markdown，`--format json` 机器可读，任何 `fail` 项退出码 1。显示时区取私人配置 `timezone`（回退系统时区），不要写死系统时区。
+- 新鲜度判定按秒比较（age > 600 s 即 fail），但渲染文案是分钟：`{age / 60:.1f} 分钟前`。把秒数直接填进「分钟前」不会让断言挂（fail 判定用的是秒），所以测试必须直接断言渲染出来的字符串（如 `0.7 分钟前`）。
+- `tests/test_doctor.py` mock `doctor._get`、`doctor.platform.system`、`os.path.isdir`、`os.path.exists`、`os.access` 来隔离环境；`NOW` 由 `FRESH` 时间戳 +40 s 推出，不要写死 epoch。
+- 新增检查项必须同时给出可执行的下一步命令（安装 / 启动 / 辅助功能授权 / 重启监测器），并保持只读：不自动安装、不自动重启、不改权限；Screen Time 数据库只做 `os.path.exists` + `os.access` 探测，绝不打开。
+
 ## Test isolation
 
 - `tests/test_review.py` `setUp` patches `pathlib.Path.home` to a temp folder. Without that, the real `~/.config/computer-usage-summary/projects.json` (timezone, project_terms, matter_summary) leaks into fixtures and privacy assertions break (e.g. a fixture title surfacing as `matter`). Any new test that may read private config needs the same isolation.

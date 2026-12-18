@@ -36,8 +36,14 @@ Agent 不会也不能自动向飞书写表（规则「不要后台定时上传�
 
 每周同理，把参数换成 `--review --period week --output "<dir>/week.md"`。产物只在本机磁盘，分享与上传永远由用户单独决定。
 
-## Screen Time 试用模式（未启用）
+## Screen Time 试用模式（已可用，需完全磁盘访问权限）
 
-- 2026-12-18 本机只读探测：`~/Library/Application Support/Knowledge/knowledgeC.db` 存在（约 10 MB），但目录报 `Operation not permitted`，需要「完全磁盘访问权限」才能读。
-- 这条路线只作为「免安装试用」候选：推测只能得到 App 级使用分钟（无窗口标题、无 AFK、无切换次数），不能替代 ActivityWatch 的完整复盘。未取得用户明确授权前不要开启，也不要解析该数据库。
-- 若要推进：用户先在 系统设置 → 隐私与安全性 → 完全磁盘访问权限 中授权运行本 skill 的终端，再评估字段与数据完整性。
+```bash
+python3 scripts/activitywatch_summary.py --trial --date 2026-12-17
+python3 scripts/activitywatch_summary.py --trial --date today --format json
+```
+
+- 只读打开 `~/Library/Application Support/Knowledge/knowledgeC.db` 的 `/app/usage` 流（bundle id + 起止时间），输出 App 级分钟与记录段，App 名从已安装应用 Info.plist 解析。
+- 权限：运行 skill 的进程需要「完全磁盘访问权限」。本机实测：只给「终端」不够，因 Hermes gateway 由 launchd 的 `ai.hermes.gateway.plist` 拉起（`/usr/bin/osascript` → `~/.hermes/tools/python-3.14.9+…/bin/python3`），把该 python 可执行文件加入 FDA 后读取成功。
+- 2026-12-18 本机只读探测：`/app/usage` 10,187 行，最早 2026-12-01 14:30；12-17 合计 546 分钟 vs ActivityWatch 活跃 557 分钟（≈98%），ChatGPT 254 vs 246、ego lite 196 vs 207、豆包 45 vs 39。
+- 局限：只有 App 级，无窗口标题、无 AFK、无切换次数、无项目归因；数据完整度依赖系统记录。不能当完整复盘，只能当免安装试用预览；`--doctor` 的 screentime 行会报告是否可读。

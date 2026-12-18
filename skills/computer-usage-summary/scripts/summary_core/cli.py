@@ -106,6 +106,11 @@ def build_parser():
         action="store_true",
         help="Check ActivityWatch installation, buckets and freshness; local read-only",
     )
+    parser.add_argument(
+        "--trial",
+        action="store_true",
+        help="Pre-install trial from macOS Screen Time app usage; read-only, app level only",
+    )
     return parser
 
 
@@ -142,6 +147,10 @@ def main(argv=None, *, on_report=None):
         from .doctor import run as run_doctor
 
         return run_doctor(args)
+    if args.trial:
+        from .trial import run as run_trial
+
+        return run_trial(args)
     try:
         from .keywords import configuration
 

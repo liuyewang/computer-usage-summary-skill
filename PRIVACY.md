@@ -22,6 +22,10 @@ form. Design-partner conversations happen through GitHub Discussions and must
 not include raw ActivityWatch exports, titles, URLs, account names, or local
 paths.
 
+## Optional Screen Time trial (macOS)
+
+Only after the user grants Full Disk Access and explicitly runs `--trial`, the skill reads app-usage rows (bundle identifier, start, end) from the local Screen Time store `~/Library/Application Support/Knowledge/knowledgeC.db`, opened read-only. It outputs per-app minutes and segment counts with installed app names; window titles, URLs and databases content are not exported. The trial never writes to that database and its totals are kept separate from ActivityWatch figures.
+
 ## Optional Feishu Sheets
 
 Saving a file grants no upload permission. The separate Feishu export

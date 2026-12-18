@@ -25,6 +25,10 @@ Default OFF. Do not contact Feishu for a summary, including one requested in Fei
 
 Run `python3 scripts/activitywatch_summary.py --doctor` before the first review, when coverage is zero, or when the user asks whether tracking works; `--format json` gives machine output and any failed check exits 1. It is read-only: loopback API, app path, bucket freshness and whether the Screen Time database is readable (never its contents). Install, permission and local-only scheduling guidance, plus the macOS Screen Time trial-mode status, is in [references/setup.md](references/setup.md). Do not auto-install, auto-restart or change permissions.
 
+## Pre-install Screen Time trial (macOS only, optional)
+
+When ActivityWatch is missing and the user wants a first look, run `python3 scripts/activitywatch_summary.py --trial --date today` (or a local `YYYY-MM-DD`; `--format json` available). It reads `~/Library/Application Support/Knowledge/knowledgeC.db` read-only and needs Full Disk Access; without it the command says what is missing. Output is app-level minutes and segment counts only (bundle ids resolved to installed app names) — no window titles, AFK, switches or project attribution. Label the result as a trial and tell the user that installing ActivityWatch unlocks 事项, 项目归因, AFK and switch statistics. Never present trial numbers as a full review or merge them with ActivityWatch totals.
+
 ## Core Rules
 
 1. Treat the requested dates as local calendar days.

@@ -110,6 +110,11 @@ class DoctorTests(unittest.TestCase):
         self.assertFalse(data["ok"])
         self.assertIn("typo_key", doctor.render(data))
 
+    def test_failure_with_readable_screen_time_offers_trial(self):
+        data = self.collect(OSError("down"), isdir=False, exists=True, readable=True)
+        self.assertFalse(data["ok"])
+        self.assertIn("--trial", " ".join(data["next_steps"]))
+
     def test_screen_time_probe_never_reads_contents(self):
         data = self.collect(fake_get(buckets()), exists=True, readable=True)
         checks = {c["id"]: c for c in data["checks"]}

@@ -195,6 +195,17 @@ def collect(now=None, hostname=None, requested_zone=None):
         )
 
     ok = all(c["status"] != "fail" for c in checks)
+    if not ok:
+        readable = next(
+            (
+                c
+                for c in checks
+                if c["id"] == "screentime" and "可读" in c["detail"] and "不可读" not in c["detail"]
+            ),
+            None,
+        )
+        if readable:
+            steps.append("也可以先不装 ActivityWatch：说「先用系统屏幕使用时间试试」，用 --trial 出一个 App 级试用复盘")
     timezone, name = resolve_timezone(requested_zone)
     return {
         "ok": ok,
@@ -209,7 +220,7 @@ def collect(now=None, hostname=None, requested_zone=None):
 def render(data, fmt="markdown"):
     if fmt == "json":
         return json.dumps(data, ensure_ascii=False, indent=2)
-    lines = [f"ActivityWatch 自检 · {data['checked_at'][:16].replace('T', ' ')} ({data['timezone']})"]
+    lines = [f"环境自检 · {data['checked_at'][:16].replace('T', ' ')} ({data['timezone']})"]
     marks = {"ok": "OK", "fail": "FAIL", "warn": "WARN", "info": "INFO"}
     for check in data["checks"]:
         lines.append(f"[{marks.get(check['status'], check['status'])}] {check['detail']}")

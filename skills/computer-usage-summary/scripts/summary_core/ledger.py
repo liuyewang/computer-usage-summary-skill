@@ -245,17 +245,23 @@ def rows_for(report):
     switch_note = f"应用切换 {switches} 次（30 秒内往返 {returns} 次）。"
     if kept:
         first, last = kept[0]["start"], kept[-1]["end"]
-        span_minutes = (last - first).total_seconds() / 60
+        raw_minutes = (last - first).total_seconds() / 60
+        breaks = sum(
+            (nxt["start"] - prev["end"]).total_seconds()
+            for prev, nxt in zip(kept, kept[1:])
+            if (nxt["start"] - prev["end"]).total_seconds() > 2400
+        )
+        span_minutes = max(0.0, raw_minutes - breaks / 60)
         share = min(100.0, report["active_seconds"] / (span_minutes * 60) * 100) if span_minutes else 0.0
         longest = max(kept, key=lambda block: (block["end"] - block["start"]).total_seconds())
         add(
             "2",
-            f"在岗跨度 {clock(first)}–{clock(last)}（{span_minutes:.0f} 分钟）内活跃占 {share:.0f}%；"
+            f"有效在岗跨度 {clock(first)}–{clock(last)}（去掉 ≥40 分钟断档后 {span_minutes:.0f} 分钟）内活跃占 {share:.0f}%；"
             f"最长连续段 {when(longest)}（{(longest['end'] - longest['start']).total_seconds() / 60:.0f} 分钟）；"
             f"白天 ≥40 分钟离开或未记录 {len(gap_rows)} 段共 {gap_minutes:.0f} 分钟。" + switch_note,
             "",
             "",
-            "活跃分钟 / 前台跨度；长段来自 40 分钟以上离开或缺口",
+            "活跃分钟 / 有效在岗跨度（去掉 ≥40 分钟断档）；长段来自 40 分钟以上离开或缺口",
         )
     else:
         add(

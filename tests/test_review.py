@@ -366,3 +366,18 @@ class ReviewTests(unittest.TestCase):
         self.assertNotIn(
             "matter", self.run_review("--config", cfg)["patterns"]["blocks"][0]
         )
+
+
+    def test_matter_gist_filters_noise(self):
+        from summary_core import matter
+
+        safe = lambda value: value
+        self.assertEqual(matter.gist("询问", safe), "")
+        self.assertEqual(matter.gist("新标签页", safe), "")
+        self.assertEqual(matter.gist("热榜 - ChatGPT", safe), "热榜")
+        self.assertEqual(matter.gist("https://example.test/x", safe), "")
+        self.assertEqual(
+            matter.gist("RubricKit|教师实用图文与映稿视频对接 - ChatGPT", safe),
+            "教师实用图文与映稿视频对接",
+        )
+        self.assertEqual(matter.gist("(3 封私信 3 条消息) 回复", safe), "")

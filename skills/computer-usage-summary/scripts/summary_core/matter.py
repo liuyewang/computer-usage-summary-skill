@@ -25,6 +25,8 @@ GENERIC = {
     "查看网站引擎",
     "全局",
     "小程序",
+    "询问",
+    "账号信息",
     "新对话",
     "新建对话",
     "new chat",
@@ -93,6 +95,8 @@ def gist(title, safe, projects=()):
             head = head.rsplit(" ", 1)[0]
         text = head.strip(" ()（）-、·")
     if HEADING.match(text) or len(text) < 2:
+        return ""
+    if len(text) == 2 and text not in {"热榜", "映稿"}:
         return ""
     if text[0] in "=+-@":
         return ""

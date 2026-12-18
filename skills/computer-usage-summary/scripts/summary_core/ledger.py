@@ -276,7 +276,7 @@ def rows_for(report):
         )
     if unknown_seconds >= 3600:
         third = (
-            f"明天先查未记录 {unknown} 的采集原因，再按 {desc(ranked[0])} 排任务。"
+            f"明天先把 {desc(ranked[0])} 做完（今日 {ranked[0]['seconds'] / 60:.0f} 分钟），同时查未记录 {unknown} 的采集原因。"
             if ranked
             else f"明天先查未记录 {unknown} 的采集原因。"
         )

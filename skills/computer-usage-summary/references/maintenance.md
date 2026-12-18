@@ -6,6 +6,8 @@ The user's copy lives at `~/Documents/ChatGPT/自建的skill/computer-usage-summ
 
 - Run the suite from the repo root with the system interpreter: `python3 -m unittest discover -s tests` (pytest is not installed system-wide). Also run `python3 scripts/activitywatch_summary.py --review --date YYYY-MM-DD --format json | python3 scripts/feishu.py draft` and eyeball the 11-column rows.
 - Every ledger change alters `rows_for()` output and therefore the Feishu preview confirm hash. Regenerate all day previews after the code change; never reuse a confirm token produced before it.
+- After tests pass, `git add -A && git commit` and `git push origin main` (github.com/liuyewang/computer-usage-summary-skill) — the user expects the skill repo synced after verified changes.
+- The effective working span must subtract consecutive breaks >2400 s (≥40 min) before computing the active share; a raw first-to-last span puts overnight sleep in the denominator (same day reads 36% raw vs 88% effective).
 - Feishu writes need `python3 scripts/feishu.py status` = enabled and a valid user identity (`lark-cli --profile <p> auth status` → `identities.user.tokenStatus: valid`). Token lifetime is short; when expired, start the device flow (see the feishu-lark-cli skill) rather than retrying the upload.
 
 ## Review config keys (`projects.json` / `--config`)
@@ -19,7 +21,7 @@ The user's copy lives at `~/Documents/ChatGPT/自建的skill/computer-usage-summ
 
 - `tests/test_review.py` `setUp` patches `pathlib.Path.home` to a temp folder. Without that, the real `~/.config/computer-usage-summary/projects.json` (timezone, project_terms, matter_summary) leaks into fixtures and privacy assertions break (e.g. a fixture title surfacing as `matter`). Any new test that may read private config needs the same isolation.
 - `test_feishu.test_changed_report_or_destination` increments `patterns.switches` and expects the confirm hash to change. Keep the switch count referenced inside the ledger conclusions; dropping it makes stale-confirm protection look broken.
-- When picking the second item for a conclusion, skip entries whose 事项 text equals the first — otherwise a day dominated by one task prints it twice.
+- When picking the second item for a conclusion, compare the gist core (`matter`, or the 事项 text without the `项目：` prefix) — otherwise the same task with a project prefix prints twice.
 
 ## Attribution tuning
 

@@ -334,8 +334,10 @@ def render_review(data, fmt):
     if fmt == "json":
         return json.dumps(data, ensure_ascii=False, indent=2)
     duration = format_duration
+    weekdays = "一二三四五六日"
+    weekday = weekdays[dt.date.fromisoformat(data["date"]).weekday()]
     lines = [
-        f"# 每日复盘 · {data['date']} ({data['timezone']} UTC{data['utc_offset']})"
+        f"# 每日复盘 · {data['date']} 周{weekday} ({data['timezone']} UTC{data['utc_offset']})"
     ]
     if data["available"]:
         lines.append(

@@ -8,7 +8,7 @@
 - code：`computer-usage-summary`
 - 页面：https://scys.com/skillhub/skills/skl_computer-usage-summary
 - 展示名：**电脑使用复盘**
-- 当前状态：v1.0.2 已于 2026-12-18 审核通过（`status=approved`；平台尚未写入 publishedAt/latestPublishedVersion，对外可装生效状态待平台刷新确认）。v1.0.1 曾被驳回 3 条并已修复进 1.0.2：①welcome.py 的 `--output` 改走 `output.write_output` 并加测试；②声明与实现对齐；③maintenance.md 删掉「commit and push」表述。v1.0.0 被驳回的 5 条（删 participation.py 遥测、固定 v0.14.4/SHA256 与 lark-cli @1.0.101 接入、--output 授权根、--project-root、删 git push 指示）已在 1.0.1 起包含。本地 main 另备 v1.0.3 候选（period_report 先校验 --project-root、包卫生/--output 旁路单测、双语文档整理），并已发 GitHub Release v1.0.3。
+- 当前状态：v1.0.3 于 2026-12-18 提交审核（`phase=submitted`、`status=scanning`、versionId 8698）。v1.0.2 已审核通过（`status=approved`，当时平台未写 publishedAt）。v1.0.3 变更：period_report 先显式校验 --project-root；setup.md/feishu.md 改双语（英文在前）；manifest changelog 更新；包卫生与 --output 旁路单测；仓库 README 拆中英、清理过期文档（见 GitHub Release v1.0.3）。v1.0.1/1.0.0 的驳回项均已在 1.0.1/1.0.2 修复。
 - v1.0.1 已包含：英文优先的双语 SKILL/README/manifest/agent 元数据与 `--welcome --lang en`；`--doctor` 环境自检与 `--trial` 试用跨售；账单判定 20% 阈值与弱匹配不加项目前缀、时长按 ceil 分钟、区间标题包含式结束日与「截至 HH:MM」、周月报「## 区间要点」、单日 JSON 含 11 列 `ledger`、日报标题带周X、中文错误文案（未来日期/空关键词/未知时区/未知配置字段/Screen Time 缺失与无权限）。下一版发版时更新本行与 changelog。
 - 元数据源：技能目录根级 `manifest.json`（本文件与它保持一致）
 - 标签 / 专题：未选

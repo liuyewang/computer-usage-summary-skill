@@ -37,59 +37,9 @@
 - `review_generated` · 生成复盘报告：用 `--review` 生成单日、区间或项目复盘并返回报告后上报
 - `feishu_uploaded` · 写入飞书表：`feishu.py upload` 完成并回读校验通过后上报
 
-## README 正文（与线上一致，英文在前中文在后）
+## README 正文（与线上一致，仅中文）
 
-## Who it is for
-
-- People who work in front of a computer and want to know where the time actually went: freelancers, indie developers, content creators, side-project builders
-- Anyone who wants per-project time rather than only "which app was open"
-- Privacy-minded users: everything stays on this machine
-
-Not for: people who want a full review with no tracker installed (there is an app-level trial below); cross-device merged statistics.
-
-## What you get (real output, sanitized example)
-
-A daily review gives you an 11-column time ledger:
-
-| Time | Activity | Minutes | Basis | Active (min) | Switches | Project |
-| --- | --- | --- | --- | --- | --- | --- |
-| 09:18–09:26 | Teacher worksheet & sample-video sync | 8 | title match | 7.9 | 10 | ExampleProject |
-| 10:40–11:10 | Mini-game launch and announcement | 30 | title match | 30.0 | 24 | ExampleProject |
-
-It is followed by three evidence-backed findings (main time investment; effective on-duty span with active share and the longest continuous block; tomorrow's priority), long-break tips (daytime gaps of 40+ minutes only; app switching is listed separately and never called inefficiency), a next-day plan, per-project attribution (matched and unmatched minutes shown), and weekly/monthly roll-ups.
-
-## Before you start
-
-1. Install ActivityWatch (free, open source), pinned release v0.14.4 — macOS: download activitywatch-v0.14.4-macos-arm64.dmg (Apple Silicon) or activitywatch-v0.14.4-macos-x86_64.dmg (Intel) from https://github.com/ActivityWatch/activitywatch/releases/tag/v0.14.4 and verify the SHA256 listed in references/setup.md; other systems: pick the v0.14.4 package for your OS on the same page; keep only the window and AFK watchers running
-2. Run a self-check: `python3 scripts/activitywatch_summary.py --doctor` (or just ask "is activity tracking working?"); it prints the next command when something is missing
-3. Optional: project keywords in `~/.config/computer-usage-summary/projects.json`
-4. Optional: Feishu daily sheet export (off by default; needs a Feishu account and the external lark-cli CLI — install/login steps in references/feishu.md; preview and confirm each write)
-5. Optional: Screen Time trial (macOS) reads system Screen Time and needs Full Disk Access; app-level minutes only
-
-## How to use it
-
-1. Ask: "Summarize what I did today" / "Give me a weekly review" / "How did I spend my time on projects this month?"
-2. Project tracking: "How much time did I spend on project A this month?"
-3. Feishu: preview first, then confirm; it never overwrites an existing date tab
-4. "Is activity tracking working?" runs the self-check and explains what is wrong
-
-## Known limits
-
-- Only periods when ActivityWatch was running; untracked time is shown separately and never counted as slacking
-- Foreground windows only, not background tabs; two same-title windows are one object
-- The Activity column is a local rule-based summary of the window title (≤20 chars), no external model; hidden, URL-like or generic titles are dropped
-- Project attribution is keyword matching and incomplete (about 46% in one real month); matched and unmatched minutes are shown together
-- Feishu sheets are never written automatically; every write needs your confirmation (a batch can be confirmed at once)
-- No browser history or chat logs are read; titles that look like passwords or links become [hidden] / [URL omitted]
-- The no-install trial is macOS-only and app-level; the main scripts are cross-platform, but setup guidance is written for macOS
-
-## Privacy
-
-All activity data is processed locally; the skill contains no telemetry or third-party upload script. The only network calls are the local ActivityWatch API (127.0.0.1) and, when you enable it yourself, lark-cli writing the Feishu sheet you confirm each time. Apps or domains can be blocked via deny_apps / deny_domains.
-
----
-
-# 中文说明
+# 电脑使用复盘（Computer Usage Summary）
 
 ### 适合谁
 

@@ -253,6 +253,11 @@ def build_review(args, start, end, zone, cache=None):
         else "留一条带时间的成果摘要，方便明天核对。",
     ]
     if patterns["blocks"]:
+        top = max(patterns["blocks"], key=lambda block: block.get("active_seconds", 0))
+        if top.get("matter"):
+            suggestions[0] = (
+                f"继续推进「{top['matter']}」：先写一条验收条件，结束时核对文件、测试或发布结果。"
+            )
         peak = max(patterns["blocks"], key=lambda block: block["switches"])
         if peak["switches"] >= 10:
             suggestions[1] = (

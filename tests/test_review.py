@@ -357,6 +357,10 @@ class ReviewTests(unittest.TestCase):
         text = self.run_review("--config", cfg, fmt="markdown")
         self.assertIn("Alpha：修复导出错误", text)
         self.assertIn("主要时间投入：Alpha：修复导出错误", text)
+        self.assertTrue(
+            any("修复导出错误" in item for item in on["suggestions"]),
+            on["suggestions"],
+        )
         self.assertIn("在岗跨度", text)
         self.assertIn("次日改进计划", text)
         self.assertNotIn("CANARY", text)

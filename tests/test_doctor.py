@@ -80,6 +80,20 @@ class DoctorTests(unittest.TestCase):
         self.assertFalse(data["ok"])
         self.assertIn("缺少 afk 桶", doctor.render(data))
 
+    def test_invalid_config_fails_with_fix_step(self):
+        with (
+            mock.patch.object(doctor, "_get", side_effect=fake_get(buckets())),
+            mock.patch.object(doctor.platform, "system", return_value="Darwin"),
+            mock.patch.object(doctor.os.path, "isdir", return_value=True),
+            mock.patch.object(doctor.os.path, "exists", return_value=False),
+            mock.patch.object(doctor.os.path, "isfile", return_value=True),
+            mock.patch("builtins.open", side_effect=ValueError("bad json")),
+        ):
+            data = doctor.collect(now=NOW, requested_zone="Asia/Shanghai")
+        self.assertFalse(data["ok"])
+        self.assertIn("项目词表无法解析", doctor.render(data))
+        self.assertTrue(any("projects.json" in step for step in data["next_steps"]))
+
     def test_screen_time_probe_never_reads_contents(self):
         data = self.collect(fake_get(buckets()), exists=True, readable=True)
         checks = {c["id"]: c for c in data["checks"]}

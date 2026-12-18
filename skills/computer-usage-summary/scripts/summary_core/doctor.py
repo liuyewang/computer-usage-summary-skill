@@ -8,6 +8,7 @@ import datetime as dt
 import json
 import os
 import platform
+import shutil
 import sys
 import time
 import urllib.request
@@ -52,7 +53,12 @@ def collect(now=None, hostname=None, requested_zone=None):
             }
         )
         if not exists:
-            steps.append("brew install --cask activitywatch")
+            if shutil.which("brew"):
+                steps.append("brew install --cask activitywatch")
+            else:
+                steps.append(
+                    "从 https://activitywatch.net 下载 macOS 版安装，或先装 Homebrew 再 brew install --cask activitywatch"
+                )
     else:
         checks.append(
             {
@@ -150,6 +156,33 @@ def collect(now=None, hostname=None, requested_zone=None):
         else:
             checks.append({"id": "screentime", "status": "info", "detail": "未找到 Screen Time 数据库"})
 
+    config = os.path.expanduser("~/.config/computer-usage-summary/projects.json")
+    if os.path.isfile(config):
+        try:
+            with open(config, encoding="utf-8") as handle:
+                data = json.load(handle)
+            terms = data.get("project_terms", {})
+            if not isinstance(data, dict) or not isinstance(terms, dict) or not all(
+                isinstance(v, list) for v in terms.values()
+            ):
+                raise ValueError("project_terms 必须是 项目名 → 关键词数组")
+            checks.append(
+                {
+                    "id": "config",
+                    "status": "ok",
+                    "detail": f"项目词表可读（{len(terms)} 个项目）：{config}",
+                }
+            )
+        except Exception as error:
+            checks.append(
+                {"id": "config", "status": "fail", "detail": f"项目词表无法解析：{error}"}
+            )
+            steps.append(f"修好或删掉 {config}（删掉后回到默认，不影响使用）")
+    else:
+        checks.append(
+            {"id": "config", "status": "info", "detail": "未配置项目词表（可选；说了「把 X 归到 Y 项目」会自动生成）"}
+        )
+
     ok = all(c["status"] != "fail" for c in checks)
     timezone, name = resolve_timezone(requested_zone)
     return {
@@ -179,7 +212,9 @@ def render(data, fmt="markdown"):
     )
     for step in data["next_steps"]:
         lines.append(f"- 下一步：{step}")
-    if not data["ok"]:
+    if data["ok"]:
+        lines.append("试试：「总结今天」「本周复盘」「从什么时候开始做 X」")
+    else:
         lines.append("- 处理完再说「活动记录正常吗」复查也可以")
     return "\n".join(lines) + "\n"
 

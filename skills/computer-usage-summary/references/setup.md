@@ -23,6 +23,12 @@ open -a ActivityWatch
 3. 等 2 分钟后运行 `--doctor`，看到 `结论：OK，正在记录` 再开始复盘。
 4. 登录项中启用 ActivityWatch（重启后自动采集）。
 
+## 其他系统（Windows / Linux）
+
+- 从 https://activitywatch.net 下载对应系统的安装包（官方 releases），启动后确认 window 与 AFK 两个 watcher 在运行。
+- 自检同样用 `python3 scripts/activitywatch_summary.py --doctor`，会按平台给出提示；`--trial`（Screen Time）只支持 macOS。
+- Linux 需要图形桌面会话；Wayland 下窗口标题采集可能受限。遇到问题先跑 `--doctor`，再换 `--table apps` 看是否只有 App 级数据。
+
 ## 每日 / 每周本地定时（只生成文件，不上传）
 
 Agent 不会也不能自动向飞书写表（规则「不要后台定时上传」）。要每天醒来就有报告，可由用户本人添加本地 launchd 任务，把 Markdown 写到固定目录：

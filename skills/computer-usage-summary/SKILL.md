@@ -27,7 +27,7 @@ Default OFF. Do not contact Feishu for a summary, including one requested in Fei
 
 ## First-run onboarding / 首次使用引导
 
-When the user asks 怎么用 / 能干什么 / 第一次用, or right after the skill is installed, run `python3 scripts/activitywatch_summary.py --welcome` and reply with the onboarding card: what it can do, three steps to start (install ActivityWatch if missing, `--doctor`, one example question), optional extras (project terms, Feishu export, `--trial`), and where to get help. Then offer 2–3 example questions suited to the user instead of listing every command. Never claim features that need setup are already on.
+When the user asks 怎么用 / 能干什么 / 第一次用, or right after the skill is installed, run `python3 scripts/activitywatch_summary.py --welcome` and reply with the onboarding card: what it can do, three steps to start (install ActivityWatch if missing, `--doctor`, one example question), optional extras (project terms, Feishu export, `--trial`), and where to get help. Then offer 2–3 example questions suited to the user instead of listing every command. Write the card in the user's language as what the user can SAY (for Chinese users: 「活动记录正常吗」「把 X 归到 Y 项目」), not internal shell commands; the only literal command lines are the optional ActivityWatch install options. Never claim features that need setup are already on.
 
 ## Preflight check
 

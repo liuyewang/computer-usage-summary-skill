@@ -142,6 +142,9 @@ def build_review(args, start, end, zone, cache=None):
     config = args.review_config.copy()
     terms = config.pop("project_terms", {})
     aliases = config.pop("project_aliases", {})
+    matter_on = config.pop("matter_summary", False)
+    if not isinstance(matter_on, bool):
+        raise ValueError("matter_summary must be true or false")
     allowed = _policy(config)
     screen = _screen(_load(args.screen_time, "apps"), start.date(), allowed)
     evidence = _load(args.evidence, "events")
@@ -204,6 +207,10 @@ def build_review(args, start, end, zone, cache=None):
         if terms
         else []
     )
+    if matter_on and patterns["blocks"]:
+        from .matter import annotate
+
+        annotate(patterns["blocks"], visible, active, start, end, _safe)
     if not args.project:
         projects = title_projects
     has_records = any(

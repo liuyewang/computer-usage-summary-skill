@@ -45,7 +45,7 @@ def duration(value):
 
 def label(text):
     if not isinstance(text, str) or not re.fullmatch(
-        r"[\w\u4e00-\u9fff][\w\u4e00-\u9fff ()（）-]{0,79}", text
+        r"[\w\u4e00-\u9fff][\w\u4e00-\u9fff ()（）\-、·]{0,79}", text
     ):
         raise ValueError("Use short plain project labels without URLs or formulas")
     return text
@@ -74,6 +74,11 @@ def groups(report):
         switches = block.get("switches", 0)
         if type(switches) is not int or switches < 0:
             raise ValueError("Invalid switch count")
+        matter = block.get("matter") or ""
+        matter_seconds = block.get("matter_seconds") or 0
+        if matter:
+            label(matter)
+            duration(matter_seconds)
         if (
             result
             and (a - previous).total_seconds() <= 60
@@ -92,11 +97,15 @@ def groups(report):
                 "projects": [],
                 "types": Counter(),
                 "title_seconds": Counter(),
+                "matter": "",
+                "matter_seconds": 0.0,
             }
             result.append(group)
         group["end"] = b
         group["seconds"] += seconds
         group["switches"] += switches
+        if matter and matter_seconds > group["matter_seconds"]:
+            group["matter"], group["matter_seconds"] = matter, matter_seconds
         for name, matched in block.get("title_seconds", {}).items():
             duration(matched)
             group["title_seconds"][label(name)] += matched
@@ -122,15 +131,32 @@ def rows_for(report):
     def add(*values):
         rows.append(list(values) + [""] * (11 - len(values)))
 
+    def clock(moment):
+        return moment.strftime("%H:%M")
+
+    def when(block):
+        a, b = block["start"], block["end"]
+        return clock(a) + "–" + ("24:00" if b.date() != a.date() else clock(b))
+
+    def desc(block):
+        matter = block.get("matter")
+        name = block["projects"][0] if len(block["projects"]) == 1 else ""
+        if matter:
+            return f"{name}：{matter}" if name and name not in matter else matter
+        return "、".join(block["projects"]) or block["types"].most_common(1)[0][0]
+
     add("今日复盘", report["date"], "截止", cutoff.strftime("%m-%d %H:%M %z"))
     add("时间账单")
     add(*HEADERS)
     short = 0
+    kept = []
     for block in blocks:
         a, b = block["start"], block["end"]
-        if (b - a).total_seconds() < 300:
+        total = (b - a).total_seconds()
+        if total < 300:
             short += block["seconds"]
             continue
+        kept.append(block)
         span = int(
             (
                 b.replace(second=0, microsecond=0) - a.replace(second=0, microsecond=0)
@@ -142,16 +168,17 @@ def rows_for(report):
             f"{k} {v / 60:.1f}分" for k, v in block["title_seconds"].most_common()
         )
         kind = block["types"].most_common(1)[0][0]
-        when = (
-            a.strftime("%H:%M")
-            + "-"
-            + ("24:00" if b.date() != a.date() else b.strftime("%H:%M"))
-        )
+        matter = block.get("matter") or ""
+        if matter:
+            name = block["projects"][0] if len(block["projects"]) == 1 else ""
+            what = f"{name}：{matter}" if name and name not in matter else matter
+        else:
+            what = f"{names} · {kind}" if names else kind
         add(
-            when,
-            f"{names} · {kind}" if names else kind,
+            when(block),
+            what,
             str(span),
-            "标题匹配" if names else "项目待确认",
+            "标题匹配" if (names or matter) else "项目待确认",
             evidence or f"前台活跃 {duration(block['seconds'])}",
             f"{block['seconds'] / 60:.2f}",
             str(block["switches"]),
@@ -185,48 +212,98 @@ def rows_for(report):
             "归因覆盖",
             f"唯一匹配 {total / 60:.1f} 分钟，未匹配 {max(0, report['active_seconds'] - total) / 60:.1f} 分钟",
         )
+
+    gap_rows = []
+    for gap in p.get("long_gaps") or []:
+        hour = gap.get("start", "")[11:13]
+        if "08" <= hour < "23":
+            left = dt.datetime.fromisoformat(gap["start"])
+            right = dt.datetime.fromisoformat(gap["end"])
+            gap_rows.append((left, right, gap.get("state")))
+    gap_minutes = sum((b - a).total_seconds() for a, b, _ in gap_rows) / 60
+    ranked = sorted(kept, key=lambda block: (-block["seconds"], block["start"]))
+    unknown_seconds = report["untracked_seconds"]
+
     add("复盘结论")
     add(
         "1",
-        f"记录到活跃 {active}，有 {unknown} 未覆盖。",
+        f"主要时间投入：{desc(ranked[0])}（{ranked[0]['seconds'] / 60:.0f} 分钟）"
+        + (
+            f"；其次 {desc(ranked[1])}（{ranked[1]['seconds'] / 60:.0f} 分钟）。"
+            if len(ranked) > 1
+            else "。"
+        )
+        if ranked
+        else f"未识别到可归属事项；活跃 {active}，未记录 {unknown}。",
         "",
         "",
-        "ActivityWatch 状态区间",
+        "账单事项按活跃分钟排序（只证明在做，不代表做成）",
     )
-    if items:
-        best = items[0]
+    switch_note = f"应用切换 {switches} 次（30 秒内往返 {returns} 次）。"
+    if kept:
+        first, last = kept[0]["start"], kept[-1]["end"]
+        span_minutes = (last - first).total_seconds() / 60
+        share = min(100.0, report["active_seconds"] / (span_minutes * 60) * 100) if span_minutes else 0.0
+        longest = max(kept, key=lambda block: (block["end"] - block["start"]).total_seconds())
         add(
             "2",
-            f"标题匹配最多的是 {best['project']}，共 {best['foreground_seconds'] / 60:.1f} 分钟。",
+            f"在岗跨度 {clock(first)}–{clock(last)}（{span_minutes:.0f} 分钟）内活跃占 {share:.0f}%；"
+            f"最长连续段 {when(longest)}（{(longest['end'] - longest['start']).total_seconds() / 60:.0f} 分钟）；"
+            f"白天 ≥40 分钟离开或未记录 {len(gap_rows)} 段共 {gap_minutes:.0f} 分钟。" + switch_note,
             "",
             "",
-            "唯一匹配的活跃窗口",
+            "活跃分钟 / 前台跨度；长段来自 40 分钟以上离开或缺口",
         )
     else:
         add(
             "2",
-            f"未识别到项目，记录到 {len(blocks)} 个前台时间块。",
+            f"没有 ≥5 分钟的前台时段，无法判断时间密度；未记录 {unknown}。" + switch_note,
             "",
             "",
-            "项目词表和前台时间线",
+            "ActivityWatch 前台区间",
         )
-    add(
-        "3",
-        f"应用切换 {switches} 次，其中 30 秒内往返 {returns} 次。",
-        "",
-        "",
-        "前台应用序列",
-    )
-    if blocks and switches:
-        peak = max(blocks, key=lambda x: x["switches"])
-        when = peak["start"].strftime("%H:%M") + "–" + peak["end"].strftime("%H:%M")
-        add(
-            "低效提示", f"{when} 切换 {peak['switches']} 次，可能含弹窗或协作，需核对。"
+    if unknown_seconds >= 3600:
+        third = (
+            f"明天先查未记录 {unknown} 的采集原因，再按 {desc(ranked[0])} 排任务。"
+            if ranked
+            else f"明天先查未记录 {unknown} 的采集原因。"
         )
-        add("次日改进计划", f"试将 {when} 的同类操作集中处理，再比较切换数与任务结果。")
+    elif gap_rows and gap_minutes >= 120:
+        top = f"把 {desc(ranked[0])} 放在上午先做完" if ranked else "把主线任务放在上午"
+        third = f"明天{top}：白天 {len(gap_rows)} 段长离开共 {gap_minutes:.0f} 分钟，尽量提前压缩。"
+    elif ranked:
+        third = f"明天先为 {desc(ranked[0])} 写一条验收标准（改完哪个文件/哪条命令），做完再核对。"
     else:
-        add("低效提示", f"未记录 {unknown}，不能从缺口判断效率。")
-        add("次日改进计划", f"先核对采集覆盖，再对照本日活跃 {active} 检查产出。")
+        third = "先补齐前台记录，再定明天第一件事。"
+    add("3", third, "", "", "上一条复盘的延伸（未验证成果）")
+    peak_switch = max(kept, key=lambda block: block["switches"]) if len(kept) > 1 and switches else None
+    low_notes = []
+    if gap_rows:
+        for left, right, state in gap_rows[:3]:
+            text = "已记录离开" if state == "away" else "未记录（原因待确认）"
+            low_notes.append(f"{clock(left)}–{clock(right)} {text}")
+        add("低效提示", "；".join(low_notes) + "。")
+    else:
+        add("低效提示", "白天无 ≥40 分钟离开或未记录段。")
+    if peak_switch is not None and peak_switch["switches"] >= 30:
+        add(
+            "低效提示（切换）",
+            f"{when(peak_switch)} 切换 {peak_switch['switches']} 次，可能是弹窗或协作触发，需核对；切换次数不等于低效。",
+        )
+    if unknown_seconds >= 1800:
+        add("次日改进计划", f"收工前跑一次采集自检，把未记录 {unknown} 压下来。")
+    elif gap_rows:
+        wides = max(gap_rows, key=lambda item: (item[1] - item[0]).total_seconds())
+        add(
+            "次日改进计划",
+            f"把 {clock(wides[0])}–{clock(wides[1])} 的离开压到 60 分钟内，再给 {desc(ranked[0])} 定上午验收结果。"
+            if ranked
+            else f"把 {clock(wides[0])}–{clock(wides[1])} 的离开压到 60 分钟内。",
+        )
+    elif ranked:
+        add("次日改进计划", f"给 {desc(ranked[0])} 定一个明天上午能验收的小结果，先做完它。")
+    else:
+        add("次日改进计划", "早上先打开监测器并确认有前台记录。")
     return rows
 
 

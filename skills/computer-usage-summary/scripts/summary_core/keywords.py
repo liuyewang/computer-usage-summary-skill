@@ -95,6 +95,7 @@ def history(args, start, end, zone):
     config = args.review_config.copy()
     config.pop("project_terms", None)
     config.pop("project_aliases", None)
+    config.pop("matter_summary", None)
     allowed = _policy(config)
     query = args.keyword.strip().casefold()
     if not query:

@@ -28,7 +28,7 @@ Saving a file grants no upload permission. The separate Feishu export
 requires interactive user opt-in plus approval of each preview. Only the
 daily date, cutoff, time blocks, totals, switch counts, activity categories,
 configured project labels, matched minutes and derived review tips go to
-the selected workbook. Raw window titles and URLs are excluded. Readers of that workbook can see these
+the selected workbook. Raw window titles and URLs are excluded; when the private config sets `matter_summary`, the 事项 column carries a locally derived ≤20-character gist (hidden, URL-like and generic titles dropped). Readers of that workbook can see these
 values. Preview requests sheet metadata. Disable stops this extension on
 the local account without deleting remote sheets or revoking CLI access.
 See the [controls and data scope](skills/computer-usage-summary/references/feishu.md).

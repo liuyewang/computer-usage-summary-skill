@@ -21,6 +21,9 @@ class ReviewTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.folder = pathlib.Path(temp.name)
+        home = mock.patch.object(pathlib.Path, "home", return_value=self.folder)
+        home.start()
+        self.addCleanup(home.stop)
         patch = mock.patch.object(review, "fetch_events")
         self.fetch = patch.start()
         self.addCleanup(patch.stop)
@@ -329,3 +332,37 @@ class ReviewTests(unittest.TestCase):
             self.assertNotEqual(data["first_seen"], data["first_active"])
             self.assertEqual(data["first_5min_day"], "2026-01-02")
             self.assertEqual(data["active_seconds"], 300)
+
+
+    def test_matter_summary_is_opt_in_and_feeds_ledger(self):
+        self.windows = [
+            dict(
+                self.event(app="ChatGPT", title="Alpha|修复导出错误 - ChatGPT"),
+                duration=360,
+            )
+        ]
+        self.fetch.return_value = (
+            self.windows,
+            [dict(self.event(status="not-afk"), duration=360)],
+        )
+        off = self.run_review()
+        self.assertNotIn("matter", off["patterns"]["blocks"][0])
+        cfg = self.file(
+            {"matter_summary": True, "project_terms": {"Alpha": ["alpha"]}}
+        )
+        on = self.run_review("--config", cfg)
+        block = on["patterns"]["blocks"][0]
+        self.assertEqual(block["matter"], "修复导出错误")
+        self.assertEqual(block["projects"], ["Alpha"])
+        text = self.run_review("--config", cfg, fmt="markdown")
+        self.assertIn("Alpha：修复导出错误", text)
+        self.assertIn("主要时间投入：Alpha：修复导出错误", text)
+        self.assertIn("在岗跨度", text)
+        self.assertIn("次日改进计划", text)
+        self.assertNotIn("CANARY", text)
+        # Hidden or URL titles never become matter.
+        self.windows[0]["data"]["title"] = "Alpha|https://example.test/x"
+        self.windows[0]["data"]["title"] = "Alpha|Bearer secret token"
+        self.assertNotIn(
+            "matter", self.run_review("--config", cfg)["patterns"]["blocks"][0]
+        )

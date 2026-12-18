@@ -1,4 +1,112 @@
-# 安装、自检与定时（本机指南）
+# Setup, self-check and schedules (local guide) / 安装、自检与定时（本机指南）
+
+English first, 中文在后。
+
+## Self-check in one command
+
+```bash
+python3 scripts/activitywatch_summary.py --doctor
+python3 scripts/activitywatch_summary.py --doctor --format json
+```
+
+Checks: whether ActivityWatch.app exists, whether the local
+`http://127.0.0.1:5600/api/0` API is reachable, whether the window / AFK buckets
+for this host exist, whether both buckets have events within the last 10
+minutes, and whether the Screen Time database is readable (probed only; no
+content is read). Any `fail` makes the exit code 1 and prints a "next step"
+command; it never installs, restarts or changes permissions automatically.
+
+Run it on first use, when coverage is 0, or when the user asks "is the tracker
+running?". (The console text of `--doctor` is Chinese.)
+
+## Fresh install (macOS, pinned v0.14.4)
+
+No floating latest: download the pinned official release and verify its SHA256
+(Apple Silicon or Intel):
+
+```bash
+# Apple Silicon (M series)
+curl -fLO https://github.com/ActivityWatch/activitywatch/releases/download/v0.14.4/activitywatch-v0.14.4-macos-arm64.dmg
+echo "a155559a68db6d696f3f0c0969802d276713413959d445985e383ffabe923f4e  activitywatch-v0.14.4-macos-arm64.dmg" | shasum -a 256 -c -
+
+# Intel
+curl -fLO https://github.com/ActivityWatch/activitywatch/releases/download/v0.14.4/activitywatch-v0.14.4-macos-x86_64.dmg
+echo "45864bb326398e1f8c544c9279c48c2923927458cf3b196cadc06c31b0588980  activitywatch-v0.14.4-macos-x86_64.dmg" | shasum -a 256 -c -
+
+open activitywatch-v0.14.4-macos-arm64.dmg   # drag ActivityWatch into Applications
+```
+
+SHA256 comes from the GitHub API asset digest of the v0.14.4 release (checked
+2026-12-18); when upgrading, replace the version and hash and verify again.
+
+1. System Settings → Privacy & Security → Accessibility: allow ActivityWatch
+   (needed for window titles).
+2. Confirm the menu bar shows ActivityWatch with the window watcher and AFK
+   watcher running; keep only these two.
+3. Wait 2 minutes, run `--doctor` and start reviewing once it reports OK.
+4. Enable ActivityWatch in Login Items so capture resumes after reboot.
+
+## Other systems (Windows / Linux)
+
+- Pick your OS package from the pinned release page
+  https://github.com/ActivityWatch/activitywatch/releases/tag/v0.14.4 and make
+  sure the window and AFK watchers are running.
+- On Windows install the timezone database first: `pip install -r requirements.txt`
+  (pins `tzdata`).
+- Self-check is the same: `python3 scripts/activitywatch_summary.py --doctor`
+  (platform-aware hints); `--trial` (Screen Time) is macOS-only.
+- Linux needs a graphical desktop session; window-title capture may be limited
+  under Wayland. On trouble: run `--doctor`, then `--table apps` to see whether
+  only app-level data exists.
+
+## Daily / weekly local schedule (writes files only, never uploads)
+
+The agent neither can nor will write to Feishu on its own. If you want a report
+waiting every morning, only you may add a local scheduled task: it runs at 23:45
+locally, generates that day's Markdown, writes local files only, no network, no
+upload. `--output` only allows the current directory (or a directory authorized
+with `--output-root`) and refuses to overwrite existing files, hence the
+date-stamped filename:
+
+```bash
+# ~/Library/LaunchAgents/local.computer-usage-summary.daily.plist (example only; create it yourself)
+# ProgramArguments: /bin/sh -c '/usr/bin/python3 <skill>/scripts/activitywatch_summary.py --review --date today --output-root "<dir>" --output "<dir>/today-$(date +%F).md"'
+# StartCalendarInterval: 23:45
+# Uninstall: delete the plist, then run launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/local.computer-usage-summary.daily.plist
+```
+
+Weekly works the same with `--review --period week --output "<dir>/week-$(date +%F).md"`.
+Output stays on local disk; sharing or uploading is always your separate decision.
+
+## Screen Time trial (macOS only, needs Full Disk Access)
+
+```bash
+python3 scripts/activitywatch_summary.py --trial --date 2026-12-17
+python3 scripts/activitywatch_summary.py --trial --date today --format json
+```
+
+- Opens `~/Library/Application Support/Knowledge/knowledgeC.db` read-only,
+  stream `/app/usage` (bundle id + start/end), prints per-app minutes and
+  segments; app names come from installed apps' Info.plist.
+- Permission: Full Disk Access follows the process identity that opens the
+  file. If the agent runs under a background service it is not covered by
+  granting Terminal; add the python executable that actually runs the script
+  (and, if needed, the system process that spawned it) in System Settings →
+  Privacy & Security → Full Disk Access, then confirm the screentime line of
+  `--doctor` turns readable.
+- Sanity check: ZOBJECT Z* timestamps are Cocoa seconds (since 2001-01-01 UTC).
+  Per-app sums for a local day should be in the same order of magnitude as the
+  same day's ActivityWatch active minutes and top apps (about ±3%); if far off,
+  treat the trial data as unreliable. `/app/usage` history usually covers only
+  recent weeks; earlier dates have no trial data.
+- Limits: app level only — no window titles, no AFK, no switches, no project
+  attribution; completeness depends on system records. It is a no-install
+  preview, not a full review; the screentime line of `--doctor` reports
+  readability.
+
+---
+
+# 中文说明
 
 ## 一条命令自检
 
@@ -37,6 +145,7 @@ SHA256 取自 v0.14.4 release 的 GitHub API 资产 digest（核对日期 2026-1
 ## 其他系统（Windows / Linux）
 
 - 从官方固定版本 release 页 https://github.com/ActivityWatch/activitywatch/releases/tag/v0.14.4 选择对应系统的安装包，启动后确认 window 与 AFK 两个 watcher 在运行。
+- Windows 先安装时区数据：`pip install -r requirements.txt`（固定 `tzdata`）。
 - 自检同样用 `python3 scripts/activitywatch_summary.py --doctor`，会按平台给出提示；`--trial`（Screen Time）只支持 macOS。
 - Linux 需要图形桌面会话；Wayland 下窗口标题采集可能受限。遇到问题先跑 `--doctor`，再换 `--table apps` 看是否只有 App 级数据。
 

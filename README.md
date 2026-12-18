@@ -1,160 +1,154 @@
 # Computer Usage Summary Skill
 
+English | [简体中文](README.zh-CN.md)
+
 [![CI](https://github.com/liuyewang/computer-usage-summary-skill/actions/workflows/test.yml/badge.svg)](https://github.com/liuyewang/computer-usage-summary-skill/actions/workflows/test.yml)
-[![skills.sh](https://skills.sh/b/liuyewang/computer-usage-summary-skill)](https://skills.sh/liuyewang/computer-usage-summary-skill)
+[![skills.sh](https://skills.sh/b/liuyewang/computer-usage-summary-skill)](https://skills.sh/liuyewang/computer-usage-summary-skill/computer-usage-summary)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0f766e.svg)](LICENSE)
 [![Local first](https://img.shields.io/badge/privacy-local--first-0f766e.svg)](PRIVACY.md)
 
-**See where your time went, without sending it anywhere.**
+**See where your time went — without sending it anywhere.**
 
-A privacy-first Codex skill-only plugin that turns local
-[ActivityWatch](https://activitywatch.net/) data into copyable daily overview,
-app usage, local-time timeline, and foreground browser-page tables. The current
-workflow targets macOS. Reviews run locally by default. Optional Feishu exports require user opt-in and approval of each preview.
+A privacy-first agent skill (Codex, Claude Code, or any Agent Skills client) that
+turns local [ActivityWatch](https://activitywatch.net/) data into an 11-column
+daily time ledger, weekly and monthly reviews, project time attribution, and an
+optional Feishu sheet export. Everything is processed on your machine. There is
+no telemetry; the only network calls are the local ActivityWatch API
+(`127.0.0.1:5600`) and, if you enable it yourself, lark-cli writing the Feishu
+sheet you confirm.
 
-在 macOS 上用 ActivityWatch 复盘每日、每周和每月的电脑使用情况。默认本地处理。飞书写表需要用户主动开启并逐次确认预览。
+## What you get
 
-## What this fork adds
+- **Daily / weekly / monthly review** (`--review`): main time investment,
+  effective on-duty span with active share, longest continuous block, long-break
+  tips, next-day priority — each conclusion backed by numbers.
+- **11-column time ledger**: time span, local rule-based gist of the window title
+  (≤20 chars, opt-in), duration, basis, evidence, active minutes, switches,
+  matched projects, activity type, source, notes.
+- **Project attribution**: your own keyword terms in
+  `~/.config/computer-usage-summary/projects.json` map window titles to your
+  projects; matched and unmatched minutes are always shown together.
+- **Onboarding and self-check**: `--welcome` (zh/en card), `--doctor` (read-only
+  preflight: app, API, buckets, freshness, Screen Time readability, config), and
+  `--trial` (macOS Screen Time app-level preview without installing ActivityWatch).
+- **Keyword history**: `--history --keyword X` gives first-seen and first-active
+  dates for any title keyword.
+- **Optional Feishu daily sheet**: off by default; the user enables it, and every
+  write requires a preview + confirmation + read-back. It never overwrites an
+  existing date tab.
+- **Optional project evidence**: `--project-root DIR --project DIR` reads reachable
+  HEAD commits and dated progress headings from authorized folders only.
 
-- `--welcome` —— 一步上手卡片：能做什么、三步开始、常用问法、可选能力（中文）
-- `--doctor` —— 只读自检：ActivityWatch 是否安装/运行、数据桶与新鲜度、Screen Time 可读性、`projects.json` 合法性，并给出下一步命令
-- `--trial` —— macOS 免安装试用：只读系统屏幕使用时间，输出 App 级分钟（需完全磁盘访问权限；无窗口标题/AFK/切换）
-- `--review` —— 11 列时间账单（事项由本地规则从窗口标题提炼，≤20 字，需在私人配置开 `matter_summary`）+ 主投入/有效在岗跨度/明天优先三条带证据结论
-- `--history --keyword X` —— 关键词首次出现/首次达 5 分钟日期
-- SkillHub 发布说明与 README 留档：`skills/computer-usage-summary/references/skillhub.md`
+## Install
 
-## Requirements
+### SkillHub (Chinese platform)
 
-- macOS (primary; scripts are cross-platform, install guidance is macOS-first — see `references/setup.md`)
-- Python 3.9 or newer
-- ActivityWatch running locally with the window and AFK watchers enabled
+https://scys.com/skillhub/skills/skl_computer-usage-summary
 
-Install ActivityWatch from an official source of your choice. Before enabling
-automatic startup, verify its publisher and operating-system security prompt.
-On macOS, verify its code signature and Gatekeeper status. This
-repository never downloads, installs, or starts ActivityWatch automatically.
+### skills.sh / any Agent Skills client
 
-## Install In Codex
+```bash
+npx skills add https://github.com/liuyewang/computer-usage-summary-skill --skill computer-usage-summary
+```
 
-Install the repository as a skill-only Codex plugin, or install the
-`skills/computer-usage-summary` directory directly with Codex's skill
-installer.
-For a local clone under active development, link the source directory so every
-source edit is used directly without reinstalling:
+Or copy / symlink the skill folder into your client's skills directory, e.g. for
+Codex:
 
 ```bash
 ln -s /absolute/path/to/computer-usage-summary-skill/skills/computer-usage-summary \
   ~/.codex/skills/computer-usage-summary
 ```
 
-Start a new Codex task after creating or replacing the link so skill metadata
-is rediscovered.
-
-To install the Skill directly from GitHub:
+Codex built-in installer:
 
 ```text
 $skill-installer install https://github.com/liuyewang/computer-usage-summary-skill/tree/main/skills/computer-usage-summary
 ```
 
-## Optional Feishu export
+Start a new agent session after installing so the skill metadata is discovered.
+Other directories (ClawHub, LobeHub, SkillsMP, Cursor Directory) are not yet
+submitted; see [ROADMAP.md](ROADMAP.md).
 
-This single Skill also handles daily and calendar reviews previously served
-by today-review. Local use needs no Feishu account or CLI. The optional
-[Feishu extension](skills/computer-usage-summary/references/feishu.md)
-is disabled by default. Users enable it themselves and separately approve
-each 11-column daily preview, including any configured project labels. It only creates a new date tab in an existing
-monthly workbook and checks the contents after writing.
+### Requirements
 
-## Usage
-
-For a single-day review with hidden window titles, run from the repository root:
+- Python 3.9+ (standard library only; on Windows also install timezone data:
+  `pip install -r requirements.txt`, which pins `tzdata`)
+- ActivityWatch running locally with only the window and AFK watchers enabled.
+  Pinned release **v0.14.4** (macOS: verify SHA256 before opening):
 
 ```bash
-python3 skills/computer-usage-summary/scripts/activitywatch_summary.py --review --date today
+# Apple Silicon
+curl -fLO https://github.com/ActivityWatch/activitywatch/releases/download/v0.14.4/activitywatch-v0.14.4-macos-arm64.dmg
+echo "a155559a68db6d696f3f0c0969802d276713413959d445985e383ffabe923f4e  activitywatch-v0.14.4-macos-arm64.dmg" | shasum -a 256 -c -
+
+# Intel
+curl -fLO https://github.com/ActivityWatch/activitywatch/releases/download/v0.14.4/activitywatch-v0.14.4-macos-x86_64.dmg
+echo "45864bb326398e1f8c544c9279c48c2923927458cf3b196cadc06c31b0588980  activitywatch-v0.14.4-macos-x86_64.dmg" | shasum -a 256 -c -
 ```
 
-Optional local inputs include Screen Time totals, timestamped output summaries
-and app/domain exclusions. See the [review input formats](skills/computer-usage-summary/SKILL.md).
-Imported totals stay separate from ActivityWatch time. Output evidence adds no duration.
-Local title attribution uses an optional private `~/.config/computer-usage-summary/projects.json` with `timezone` and `project_terms` (project labels mapped to literal title terms). Use `--history --keyword "Example"` for first observed and first active matches. Range reviews include per-day offline ledgers. See [review settings](skills/computer-usage-summary/SKILL.md#title-attribution-and-keyword-history).
+Windows / Linux: download the v0.14.4 package for your OS from
+https://github.com/ActivityWatch/activitywatch/releases/tag/v0.14.4 and keep
+only the window and AFK watchers running. Step-by-step guides (English first,
+中文在后): [references/setup.md](skills/computer-usage-summary/references/setup.md).
 
-Daily reviews summarize switches, quick returns, active time blocks, long
-gaps and local watcher health. Try `--review --period week` or
-`--review --period last-month` for calendar summaries. Add `--history`
-and a project to a date range to compare first observed activity with
-repository and progress evidence. Completed Codex spans corroborated by
-concurrent commits are reported separately from personal active time.
-
-For project estimates add `--project /path/to/Alpha` for each approved folder.
-This reads local HEAD commit IDs and dated progress headings. Codex session
-counts and exact thread-title matching require separate flags documented in
-the skill. Raw titles are omitted, but project names and commit IDs may be
-sensitive. Ambiguous time stays unassigned. Tool categories distinguish AI
-assistants and Ego Lite browsing without assuming a work purpose.
-
-The review supports Markdown and JSON and never triggers participation reporting.
-
-Ask Codex: `Summarize what I did today on my Mac.`
-
-Or run the bundled script directly:
+## Quick start
 
 ```bash
-# Complete copyable Markdown report
-python3 skills/computer-usage-summary/scripts/activitywatch_summary.py --date today
+cd skills/computer-usage-summary
 
-# Paste an application table into Excel, Numbers, or Feishu Sheets
-python3 skills/computer-usage-summary/scripts/activitywatch_summary.py --date today --format tsv --table apps
-
-# Multi-day report using inclusive local dates
-python3 skills/computer-usage-summary/scripts/activitywatch_summary.py --start 2026-07-20 --end 2026-07-26
-
-# Structured JSON for additional analysis
-python3 skills/computer-usage-summary/scripts/activitywatch_summary.py --date today --format json
-
-# Paste a chronological timeline into a spreadsheet
-python3 skills/computer-usage-summary/scripts/activitywatch_summary.py --date today --format markdown --table timeline
-
-# Show foreground browser pages with at least two minutes of active time
-python3 skills/computer-usage-summary/scripts/activitywatch_summary.py --date today --table browser --min-tab-seconds 120
-
-# Show the deterministic "What You Did" category table
-python3 skills/computer-usage-summary/scripts/activitywatch_summary.py --date today --format tsv --table categories
-
-# Save a UTF-8 CSV application table
-python3 skills/computer-usage-summary/scripts/activitywatch_summary.py --date today --format csv --table apps --output daily-apps.csv
+python3 scripts/activitywatch_summary.py --welcome        # onboarding card (add --lang en for English)
+python3 scripts/activitywatch_summary.py --doctor         # read-only self-check + next step
+python3 scripts/activitywatch_summary.py --review --date today
+python3 scripts/activitywatch_summary.py --review --period week
+python3 scripts/activitywatch_summary.py --review --period month --format json
+python3 scripts/activitywatch_summary.py --history --keyword "YourKeyword"
 ```
 
-Tables are available as `summary`, `daily`, `categories`, `apps`, `browser`,
-and `timeline`. The default `report` combines the daily, category, app,
-browser, and timeline tables. Browser rows default to two minutes of accumulated
-foreground time; short visits remain summarized in the report and JSON, and
-`--min-tab-seconds 0` includes every grouped foreground page.
-User-facing times use the Mac system timezone unless an explicit
-`--timezone Area/City` override is supplied.
+In an agent session you can just ask: “Summarize what I did today” or
+“帮我生成本周的电脑使用复盘”. The skill replies in your language.
 
-The executable is a compatibility wrapper around the standard-library-only
-modules under `skills/computer-usage-summary/scripts/summary_core/`:
-interval math, ActivityWatch access, deterministic classification, report
-shaping, rendering, and CLI orchestration are kept separate so each boundary
-can be tested without a live ActivityWatch service.
+`--output FILE` writes only inside the current directory (or a directory given
+with `--output-root DIR`), resolves symlinks, and refuses to overwrite existing
+files.
 
-See the [local-first landing page](https://liuyewang.github.io/computer-usage-summary-skill/)
-for a synthetic report preview and the [design-partner guide](docs/DESIGN_PARTNERS.md)
-to help shape future reports without sharing activity data.
+## Privacy
+
+Read [PRIVACY.md](PRIVACY.md). In short: activity data stays local; the package
+contains no telemetry or third-party upload script; the optional Feishu export
+is off by default and runs only through your own lark-cli login after you
+confirm each preview.
 
 ## Limitations
 
-Accurate historical foreground and AFK time begins only after ActivityWatch
-starts recording. Browser rows contain only pages observed in the foreground;
-they do not represent every open tab or browser history. Without ActivityWatch,
-macOS has no reliable public history for foreground-app time or launches.
+- Only periods when ActivityWatch was running; untracked time is listed
+  separately and never counted as slacking.
+- Foreground windows only — not background tabs, browser history or chat logs.
+- Project attribution is keyword matching and incomplete (matched and unmatched
+  minutes are both shown).
+- The Screen Time trial is macOS-only and app-level only (no titles, AFK,
+  switches or project attribution).
+- macOS is the verified platform (Screen Time trial, Accessibility permission);
+  scripts are cross-platform but Windows / Linux setup is best-effort.
 
-See [PRIVACY.md](PRIVACY.md) for the data-handling rules and
-[CONTRIBUTING.md](CONTRIBUTING.md) for development checks, and
-[SUPPORT.md](SUPPORT.md) for safe support requests. Planned improvements are
-listed in [ROADMAP.md](ROADMAP.md). Maintainers can reuse the
-[launch kit](PROMOTION.md) for privacy-accurate project announcements. Public
-product updates are recorded in [docs/CHANGELOG.md](docs/CHANGELOG.md).
+## Development
+
+```bash
+python3 -m unittest discover -s tests
+```
+
+The entry point `skills/computer-usage-summary/scripts/activitywatch_summary.py`
+is a compatibility wrapper around `summary_core/` (standard library only).
+CI runs the suite on Ubuntu, macOS and Windows with Python 3.9 and 3.12.
+Maintainer notes live in
+[references/maintenance.md](skills/computer-usage-summary/references/maintenance.md).
+
+## Docs
+
+- [README.zh-CN.md](README.zh-CN.md) — 中文说明
+- [docs/CHANGELOG.md](docs/CHANGELOG.md) — release notes
+- [PRIVACY.md](PRIVACY.md) · [ROADMAP.md](ROADMAP.md) · [SUPPORT.md](SUPPORT.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
+- [Landing page](https://liuyewang.github.io/computer-usage-summary-skill/)
+- Skill docs: [setup](skills/computer-usage-summary/references/setup.md) · [Feishu export](skills/computer-usage-summary/references/feishu.md)
 
 ## License
 

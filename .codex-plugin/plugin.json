@@ -1,7 +1,7 @@
 {
   "name": "computer-usage-summary-skill",
-  "version": "0.3.0",
-  "description": "Privacy-first local ActivityWatch reports with daily timelines, app usage, and foreground browser pages.",
+  "version": "1.0.3",
+  "description": "Privacy-first local ActivityWatch computer-usage reviews: 11-column daily time ledger, weekly/monthly summaries, project attribution and optional Feishu sheet export.",
   "author": {
     "name": "liuyewang",
     "url": "https://github.com/liuyewang"

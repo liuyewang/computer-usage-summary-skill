@@ -1,4 +1,154 @@
-# 可选的飞书日报扩展 / Optional Feishu daily export
+# Optional Feishu daily export / 可选的飞书日报扩展
+
+English first, 中文在后。
+
+## Overview
+
+Off by default. Daily, weekly and monthly reviews and project origin lookups
+never call Feishu. Asking for a summary inside Feishu only asks for a reply; it
+does not authorize writing to a sheet. Readers of an existing workbook will see
+new date tabs. Turning the extension off does not delete tabs already written
+or revoke previously granted Feishu permissions.
+
+## Prerequisite: lark-cli (external CLI)
+
+Feishu export reuses the locally logged-in lark-cli (Feishu's official open-source
+CLI, https://github.com/larksuite/cli). It is not needed while the extension is
+off.
+
+1. Install the pinned version (Node ≥16): `npm install -g @larksuite/cli@1.0.101`
+2. Initialize a self-built app's credentials (the app needs spreadsheet
+   read/write and cloud-doc permissions in the Feishu Open Platform):
+   `lark-cli config init --app-id <YOUR_APP_ID> --app-secret-stdin --brand feishu`
+   Enter the app secret via stdin when prompted; never write the secret to a
+   file or chat.
+3. Device-flow login and identity check:
+   `lark-cli auth login --profile <PROFILE> --domain sheets`, then
+   `lark-cli auth status --profile <PROFILE>` should show a valid user identity.
+4. See `lark-cli --help` / `lark-cli sheets --help` for commands and flags. This
+   skill only calls its sheets commands; the profile and workbook target come
+   from private config.
+
+Keep the private JSON config outside the repository (an existing monthly config
+can be reused). Never commit configs, real workbook links or credentials. Replace
+all example names and links:
+
+```json
+{"months":{"2026-01":{"lark_profile":"example","workbook_url":"https://example.feishu.cn/sheets/Example123","sheet_name_format":"auto"}}}
+```
+
+## The user enables or disables it
+
+Run from the skill directory. Only the user may run `enable` in an interactive
+terminal and type YES after reading the notice. The assistant must not type it
+for the user, edit the switch file, or bypass the extension to write sheets.
+
+```bash
+python3 scripts/feishu.py status
+python3 scripts/feishu.py enable --config "$HOME/.config/computer-usage-summary/months.json"
+python3 scripts/feishu.py disable
+```
+
+The switch is per OS user and shared by assistants running as that user. Enabling
+only stores the config path, file digest and a random value in
+`~/.config/computer-usage-summary/feishu.json`. Re-enable after changing the
+month or target config. Stops when the current month has no target. `auto` picks
+Chinese or ISO date tab names from existing tabs; `cn` or `iso` can be forced.
+
+## Per-write confirmation
+
+1. After the user explicitly asks to upload one day's report, verify the date,
+   account, workbook and visibility. Only accept this skill's single-day
+   `--review --format json`. Pass the same in-memory snapshot via stdin to the
+   two commands below. Save to disk only when the user explicitly asks; an
+   already authorized private snapshot may be reused via input redirection.
+2. `python3 scripts/feishu.py preview` reads workbook metadata without writing.
+   Show the user the target, the tab and the full preview: an 11-column rich
+   table with date, time ledger, activity type, configured project labels and
+   matched minutes, daily stats, three evidence-backed conclusions, long-gap
+   tips and next-day plan. Project labels may be sensitive: flag them and get
+   fresh confirmation each time. It never sends raw window titles, URLs, app
+   names, sessions, commit content or imported free text; only when the private
+   config enables `matter_summary` may the 事项 column contain a locally derived
+   ≤20-character gist, which the preview must show for confirmation.
+3. Wait for explicit confirmation of this preview, then pass the returned confirm
+   value to `python3 scripts/feishu.py upload --confirm VALUE`. The token binds
+   content and target; it is not user consent. Re-preview when content changes,
+   after re-enabling, or when the target changes. Never upload on a schedule.
+4. Only add a new date tab: no overwrite, append or delete. Stop if a tab for
+   that date exists. Success means the same identity read back the rows
+   verbatim. On partial success, timeout or read-back mismatch, inspect the
+   actual workbook first and never auto-retry. Backfill across days needs
+   confirmation per day.
+5. Rewriting an existing date tab is allowed only after the user picks it in an
+   explicit option, via the outer flow: first
+   `lark-cli --profile PROFILE --as user sheets +sheet-delete --url URL --sheet-name '12月5' --dry-run`
+   to verify the target, then `--yes` to delete and `+workbook-info` to confirm
+   the tab is gone, then re-preview → confirm → upload as in steps 2–3;
+   `feishu.py` itself never deletes or overwrites.
+6. The confirm value hashes state, profile, url and the whole sheet including
+   rows; any change to skill code (ledger text, gist rules) or private config
+   invalidates old confirm values — preview again and get fresh confirmation.
+7. Today's tab: uploading before the day ends freezes it at generation time
+   (header shows 「截止 HH:MM」); completing the day later requires the delete +
+   rewrite flow of step 5. Unless the user explicitly wants a partial day, wait
+   until the day is over. For a written partial day, state the cutoff time in the
+   reply and offer “refresh today after you finish” as the next step.
+
+Feishu is off by default. Only the user may enable it interactively. Never treat a summary, a configured workbook, or past consent as permission to upload. Preview the exact daily projection and destination and obtain fresh approval before each write. Never use a fallback writer.
+
+## Monthly targets and backfill
+
+- Default private config: `~/.config/computer-usage-summary/months.json`. Add only
+  verified months, identities and workbooks; never copy last month's link as a
+  new target. Content changes require the user to re-enable. Sheet1 is an
+  independent summary: never select or modify it. Only create new date tabs.
+- If a profile lives in an isolated config directory (e.g. the host sets a
+  separate config-root environment variable for lark-cli), login, status,
+  preview and upload must run with that same environment variable. Check the app
+  and user identity with `lark-cli auth status --profile PROFILE` first. If the
+  profile is missing, check the environment first; never switch default accounts
+  or recreate it automatically.
+- Before planned writes the user runs
+  `lark-cli auth login --profile PROFILE --domain sheets` themselves, with
+  PROFILE from that month's lark_profile. Confirm the real account and
+  permissions. Authorization and preview confirmation are not interchangeable.
+- Batch **local** drafts with
+  `python3 scripts/activitywatch_summary.py --review --start YYYY-MM-DD --end YYYY-MM-DD --format json`
+  and inspect each `days[].ledger`. Same-format offline check for one day:
+  `python3 scripts/activitywatch_summary.py --review --date YYYY-MM-DD --format json | python3 scripts/feishu.py draft`
+  — needs no switch and makes no Feishu network call.
+- Real backfill regenerates each day's single-day JSON, previews that same input,
+  then uploads after explicit confirmation of the current preview. Skip existing
+  date tabs; inspect any uncertain receipt first. No scheduled tasks, loops or
+  legacy writers may batch-write.
+- For batches keep each day's `{sheet: {file, confirm}}` in a private temp file
+  and ask the user for one confirmation; each upload still receives that same
+  day's JSON. Any code or config change after preview invalidates all confirms.
+- Single-day preview+upload (write plus read-back) takes about 15–30 seconds, so
+  a dozen days exceed the 600-second foreground limit: run the batch in a
+  background process with a log file and wait on it; never re-run after a
+  timeout (already written tabs stop a re-run with “Date sheet already exists”).
+- When the user explicitly authorizes rewriting several days and waives per-day
+  confirmation, still run preview and upload with confirm tokens but do not stop
+  for confirmation: ① `+sheet-delete --dry-run` then `--yes` for each target tab
+  and confirm with `+workbook-info` that the date tabs are gone; ② regenerate
+  each day's `--review --format json` with the current code; ③ preview each day
+  and record confirm values in a private file; ④ upload day by day, every receipt
+  must be `verified: true`; ⑤ finally list tabs with `+workbook-info` and spot
+  check the header and conclusion area via `+table-get`. Any ledger code or
+  config change mid-way restarts from ②.
+- Before promising a write or running preview, check
+  `python3 scripts/feishu.py status`: if `disabled`, stop, hand the enable
+  command to the user verbatim, do not preview, ask for confirmation or edit the
+  switch file; same when `lark-cli auth status` shows an empty user identity or
+  `ok=false` — the user first completes the device-flow authorization.
+
+---
+
+# 中文说明
+
+## 概述
 
 默认关闭。普通日报、周报、月报和项目追溯都不调用飞书。飞书对话里的“总结今日”只要求回复，不代表同意写表。使用现有工作簿的读者会看到新表页。关闭扩展不会删除已写入的表页或撤销飞书账号的原有权限。
 
@@ -40,8 +190,6 @@ python3 scripts/feishu.py disable
 5. 重写已有日期页只能由用户在明确选项里选定后走外层：先用 `lark-cli --profile PROFILE --as user sheets +sheet-delete --url URL --sheet-name '12月5' --dry-run` 核对目标，再带 `--yes` 删除并用 `+workbook-info` 确认该页已不存在，然后按第 2–3 步重新 preview → 确认 → upload；`feishu.py` 本身永远不删、不覆盖。
 6. confirm 值是 state、profile、url 与含 rows 的整张 sheet 的哈希；改动 skill 代码（例如账单文案、事项规则）或私人配置后旧 confirm 全部失效，必须重新 preview 并让用户确认新预览。
 7. 当天页：当天还没结束就上传会冻结在生成时刻（表头带「截止 HH:MM」），之后补全天只能走第 5 步删页重写；除非用户明确要部分日，等当天结束再写。已写入的部分日要在回复里说明截止时刻，并给出「收工后刷新今天」的下一步。
-
-Feishu is off by default. Only the user may enable it interactively. Never treat a summary, a configured workbook, or past consent as permission to upload. Preview the exact daily projection and destination and obtain fresh approval before each write. Never use a fallback writer.
 
 ## 月度目标与补录
 

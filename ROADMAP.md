@@ -1,29 +1,28 @@
 # Roadmap
 
-## Released In v0.2.0
+## Where it is now (v1.0.x)
 
-- Weekly, monthly, and custom-range reports with trends, projects, categories,
-  and billable-time totals.
-- Local JSON attribution rules that operate on sanitized titles only.
-- Customer-timesheet, weekly-review, and app-trend templates.
-- GitHub Pages landing page and privacy-first design-partner research.
+- Local daily, weekly and monthly reviews with an 11-column time ledger, attribution
+  coverage, long-gap tips and next-day priority (`--review`).
+- Onboarding and preflight: `--welcome`, `--doctor`, and the macOS Screen Time
+  `--trial` (app-level, read-only, Full Disk Access required).
+- Optional Feishu daily sheet export: off by default, enabled by the user only,
+  preview + confirmation + read-back for every write.
+- Optional project evidence via `--project-root` / `--project` (Git commits and
+  progress headings only; never time from commit spacing).
+- No telemetry; network access is limited to the local ActivityWatch API and,
+  when the user enables it, lark-cli writing the user's own Feishu sheet.
 
-## Validation Now
+## Next
 
-- Invite independent consultants, freelancers, creators, and developers through
-  GitHub Discussions without collecting email addresses or activity records.
-- Publish a short public update every two weeks in
-  [`docs/CHANGELOG.md`](docs/CHANGELOG.md): feedback themes, decisions, and
-  the next validation question.
-- Use the evidence thresholds in
-  [`docs/VALIDATION_SCORECARD.md`](docs/VALIDATION_SCORECARD.md) before
-  designing a paid Pro trial.
+- Directory listings beyond SkillHub (skills.sh, ClawHub, LobeHub, SkillsMP,
+  Cursor Directory) once each platform's submission rules are verified.
+- English-first setup walkthroughs for Windows and Linux with pinned
+  ActivityWatch installs (macOS is verified today; other systems are best-effort).
+- More rule-based `matter` gist patterns and per-project attribution suggestions
+  from unmatched minutes (still local, never sending titles anywhere).
 
-## Future Exploration
+## Not planned
 
-- Additional local time-trackers through explicit adapters, without weakening
-  ActivityWatch's privacy defaults.
-- Optional generated reports that remain local unless the user exports them.
-- Pro research only after public validation: advanced local templates, local AI
-  review, and long-range trends. No account, cloud sync, or monitoring feature
-  is planned for the validation phase.
+- Accounts, cloud sync, browser-history or chat-log collection.
+- Background scheduling that uploads or posts anywhere without the user present.

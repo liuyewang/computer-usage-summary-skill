@@ -2,7 +2,7 @@
 
 ## 接续与开发
 
-- 开发检查及按问题检索的经验见 [CONTRIBUTING.md](CONTRIBUTING.md)；恢复任务先读 [现有检查点](docs/superpowers/checkpoints/2026-11-10-computer-usage-summary-optimization.md)，再核对 Git 和外部状态。历史设计/计划是证据，不是新授权。
+- 开发检查及按问题检索的经验见 [CONTRIBUTING.md](CONTRIBUTING.md)；历史设计/计划是证据，不是新授权。检查点等内部过程文档保存在私人副本，不随公开仓库发布。
 - 保留 `skills/computer-usage-summary/scripts/activitywatch_summary.py` 入口与兼容导出；实现位于同级 `summary_core/`，运行逻辑使用标准库（时区数据依赖见 `requirements.txt`）。
 
 ## 隐私与输出口径

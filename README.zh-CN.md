@@ -1,0 +1,118 @@
+# 电脑使用复盘 Skill
+
+[English](README.md) | 简体中文
+
+[![CI](https://github.com/liuyewang/computer-usage-summary-skill/actions/workflows/test.yml/badge.svg)](https://github.com/liuyewang/computer-usage-summary-skill/actions/workflows/test.yml)
+[![skills.sh](https://skills.sh/b/liuyewang/computer-usage-summary-skill)](https://skills.sh/liuyewang/computer-usage-summary-skill/computer-usage-summary)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0f766e.svg)](LICENSE)
+[![Local first](https://img.shields.io/badge/privacy-local--first-0f766e.svg)](PRIVACY.md)
+
+**看清你的时间到底花在哪，数据不出这台电脑。**
+
+一个隐私优先的 Agent Skill（Codex、Claude Code 或任何 Agent Skills 客户端可用），把本机
+[ActivityWatch](https://activitywatch.net/) 的记录整理成 11 列日时间账单、周报/月报、项目归因，以及可选的飞书表格导出。
+全部在本机处理，没有遥测；唯一的联网是本机 ActivityWatch API（`127.0.0.1:5600`），以及你本人启用后由 lark-cli 写入你确认的飞书表格。
+
+## 能做什么
+
+- **每日/每周/每月复盘**（`--review`）：主要时间投入、有效在岗跨度与活跃占比、最长连续段、长离开提示、次日优先事项，每条结论都带数字证据。
+- **11 列时间账单**：时段、本地规则提炼的事项（≤20 字，可选开启）、时长、判定、证据、活跃分钟、切换次数、匹配项目、活动类型、数据来源、备注。
+- **项目归因**：在 `~/.config/computer-usage-summary/projects.json` 里配自己的关键词；已归因和未匹配分钟始终分别列出。
+- **上手与自检**：`--welcome`（中/英上手卡片）、`--doctor`（只读自检：App、API、桶、新鲜度、Screen Time 可读性、配置合法性）、`--trial`（macOS 不装 ActivityWatch 也能先用系统屏幕使用时间出 App 级预览）。
+- **关键词历史**：`--history --keyword X` 查某关键词首次出现、首次活跃日期。
+- **可选飞书日报**：默认关闭；由你本人开启，每次写入都要预览、确认并回读校验，永不覆盖已有日期页。
+- **可选项目证据**：`--project-root DIR --project DIR` 只读取授权目录内的 HEAD 提交和进度标题。
+
+## 安装
+
+### 生财 SkillHub
+
+https://scys.com/skillhub/skills/skl_computer-usage-summary
+
+### skills.sh / 任何 Agent Skills 客户端
+
+```bash
+npx skills add https://github.com/liuyewang/computer-usage-summary-skill --skill computer-usage-summary
+```
+
+或把 Skill 目录复制/软链到客户端 skills 目录，例如 Codex：
+
+```bash
+ln -s /absolute/path/to/computer-usage-summary-skill/skills/computer-usage-summary \
+  ~/.codex/skills/computer-usage-summary
+```
+
+Codex 内置安装器：
+
+```text
+$skill-installer install https://github.com/liuyewang/computer-usage-summary-skill/tree/main/skills/computer-usage-summary
+```
+
+安装后新开一个会话以重新发现 Skill 元数据。其他目录（ClawHub、LobeHub、SkillsMP、Cursor Directory）尚未提交收录，见 [ROADMAP.md](ROADMAP.md)。
+
+### 依赖
+
+- Python 3.9+（只用标准库；Windows 另需时区数据：`pip install -r requirements.txt`，其中固定 `tzdata`）
+- 本机运行 ActivityWatch，且只开 window 和 AFK 两个 watcher。固定版本 **v0.14.4**（macOS 下载后先核对 SHA256）：
+
+```bash
+# Apple Silicon
+curl -fLO https://github.com/ActivityWatch/activitywatch/releases/download/v0.14.4/activitywatch-v0.14.4-macos-arm64.dmg
+echo "a155559a68db6d696f3f0c0969802d276713413959d445985e383ffabe923f4e  activitywatch-v0.14.4-macos-arm64.dmg" | shasum -a 256 -c -
+
+# Intel
+curl -fLO https://github.com/ActivityWatch/activitywatch/releases/download/v0.14.4/activitywatch-v0.14.4-macos-x86_64.dmg
+echo "45864bb326398e1f8c544c9279c48c2923927458cf3b196cadc06c31b0588980  activitywatch-v0.14.4-macos-x86_64.dmg" | shasum -a 256 -c -
+```
+
+Windows / Linux：到 https://github.com/ActivityWatch/activitywatch/releases/tag/v0.14.4 下载对应系统的 v0.14.4 安装包，只保留 window 和 AFK 两个 watcher。详细步骤（英文在前、中文在后）见 [references/setup.md](skills/computer-usage-summary/references/setup.md)。
+
+## 快速开始
+
+```bash
+cd skills/computer-usage-summary
+
+python3 scripts/activitywatch_summary.py --welcome        # 上手卡片（加 --lang en 出英文）
+python3 scripts/activitywatch_summary.py --doctor         # 只读自检并给下一步
+python3 scripts/activitywatch_summary.py --review --date today
+python3 scripts/activitywatch_summary.py --review --period week
+python3 scripts/activitywatch_summary.py --review --period month --format json
+python3 scripts/activitywatch_summary.py --history --keyword "你的关键词"
+```
+
+在 Agent 会话里直接说：「总结今天」「帮我生成本周的电脑使用复盘」即可，按你的语言回复。英文用户说 “Summarize what I did today”。
+
+`--output FILE` 只能写当前目录（或用 `--output-root DIR` 显式授权的目录），会解析符号链接，且拒绝覆盖已有文件。
+
+## 隐私
+
+见 [PRIVACY.md](PRIVACY.md)。要点：活动数据只在本机处理；包内含没有任何遥测或第三方上传脚本；飞书导出默认关闭，只在你本人用 lark-cli 登录、且逐次确认预览后才写入。
+
+## 已知局限
+
+- 只统计 ActivityWatch 运行时段；未记录时间单独列出，不当成摸鱼。
+- 只有前台窗口，不含后台标签页、浏览器历史或聊天记录。
+- 项目归因靠关键词匹配，并不完整（匹配与未匹配分钟同时展示）。
+- 屏幕使用时间试用只支持 macOS、只有 App 级（无标题、AFK、切换、归因）。
+- macOS 是已验证平台（试用模式、辅助功能权限）；脚本跨平台，但 Windows / Linux 安装引导仅尽力而为。
+
+## 开发
+
+```bash
+python3 -m unittest discover -s tests
+```
+
+入口 `skills/computer-usage-summary/scripts/activitywatch_summary.py` 是兼容包装，实现位于 `summary_core/`（仅标准库）。
+CI 在 Ubuntu、macOS、Windows 上跑 Python 3.9 与 3.12。维护笔记见 [references/maintenance.md](skills/computer-usage-summary/references/maintenance.md)。
+
+## 文档
+
+- [README.md](README.md) — English
+- [docs/CHANGELOG.md](docs/CHANGELOG.md) — 更新日志
+- [PRIVACY.md](PRIVACY.md) · [ROADMAP.md](ROADMAP.md) · [SUPPORT.md](SUPPORT.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
+- [落地页](https://liuyewang.github.io/computer-usage-summary-skill/)
+- Skill 文档：[安装](skills/computer-usage-summary/references/setup.md) · [飞书导出](skills/computer-usage-summary/references/feishu.md)
+
+## 许可
+
+[MIT](LICENSE)

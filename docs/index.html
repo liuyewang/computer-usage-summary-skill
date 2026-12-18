@@ -1,80 +1,73 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Private, local-first computer activity reports for Codex and ActivityWatch.">
-    <title>Computer Usage Summary | Private work reviews</title>
-    <link rel="stylesheet" href="styles.css">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Computer Usage Summary — local-first computer usage reviews from ActivityWatch. Daily 11-column time ledger, weekly/monthly reviews, no telemetry."
+    />
+    <title>Computer Usage Summary — local-first computer usage reviews</title>
+    <style>
+      :root { color-scheme: light dark; --accent: #0f766e; --muted: #6b7280; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color: light-dark(#111827, #e5e7eb); background: light-dark(#ffffff, #0b1020); }
+      main { max-width: 760px; margin: 0 auto; padding: 56px 24px 72px; }
+      h1 { font-size: 2.2rem; line-height: 1.2; margin: 0 0 8px; }
+      h2 { font-size: 1.15rem; margin: 36px 0 10px; }
+      p.lede { font-size: 1.15rem; color: var(--muted); margin: 0 0 18px; }
+      .links a { display: inline-block; margin: 0 12px 10px 0; padding: 10px 16px; border-radius: 10px; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; }
+      .links a.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+      pre { background: light-dark(#f3f4f6, #111827); padding: 14px 16px; border-radius: 10px; overflow-x: auto; font-size: 0.9rem; }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      ul { padding-left: 20px; }
+      li { margin: 6px 0; }
+      footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
+      a { color: var(--accent); }
+    </style>
   </head>
   <body>
     <main>
-      <nav aria-label="Primary navigation">
-        <a class="brand" href="#top">Computer Usage Summary</a>
-        <div class="nav-links">
-          <a href="#privacy">Privacy</a>
-          <a href="#reports">Reports</a>
-          <a href="https://github.com/liuyewang/computer-usage-summary-skill">GitHub</a>
-        </div>
-      </nav>
+      <p style="letter-spacing: .08em; font-size: .8rem; color: var(--muted)">LOCAL-FIRST COMPUTER USAGE REVIEWS</p>
+      <h1>See where your time went.<br />Keep it on your machine.</h1>
+      <p class="lede">
+        An agent skill (Codex, Claude Code, any Agent Skills client) that turns local
+        ActivityWatch data into an 11-column daily time ledger, weekly and monthly
+        reviews, project attribution, and an optional Feishu sheet export. No telemetry.
+      </p>
+      <div class="links">
+        <a href="https://github.com/liuyewang/computer-usage-summary-skill">GitHub</a>
+        <a class="ghost" href="https://github.com/liuyewang/computer-usage-summary-skill/blob/main/README.zh-CN.md">简体中文</a>
+        <a class="ghost" href="https://scys.com/skillhub/skills/skl_computer-usage-summary">SkillHub</a>
+      </div>
 
-      <section class="hero" id="top">
-        <div class="hero-copy">
-          <p class="eyebrow">LOCAL-FIRST WORK REVIEWS</p>
-          <h1>See where your week went.<br><em>Keep it yours.</em></h1>
-          <p class="lede">A privacy-first Codex skill that turns local ActivityWatch records into clear app time, billable project summaries, and review-ready reports.</p>
-          <div class="actions">
-            <a class="button primary" href="https://github.com/liuyewang/computer-usage-summary-skill">Install free on GitHub</a>
-            <a class="button secondary" href="#partners">Become a design partner</a>
-          </div>
-          <p class="proof">No account. No browser extension. No cloud sync by default.</p>
-        </div>
-        <div class="report-card" aria-label="Synthetic weekly report preview">
-          <div class="report-topline"><span>WEEKLY REVIEW</span><span>JUL 20-26</span></div>
-          <p class="report-title">A focused week,<br>with visible tradeoffs.</p>
-          <div class="metrics">
-            <div><b>22h 40m</b><span>Active</span></div>
-            <div><b>14h 10m</b><span>Billable</span></div>
-            <div><b>3h 25m</b><span>AFK</span></div>
-          </div>
-          <div class="bars">
-            <p><span>Northwind Studio</span><i style="--w: 82%"></i><strong>09:30</strong></p>
-            <p><span>Product planning</span><i style="--w: 61%"></i><strong>04:40</strong></p>
-            <p><span>Internal operations</span><i style="--w: 38%"></i><strong>02:50</strong></p>
-          </div>
-          <small>Synthetic example. No real activity data.</small>
-        </div>
-      </section>
+      <h2>What you get</h2>
+      <ul>
+        <li>Daily review: main time investment, effective on-duty span, active share, longest block, long-break tips, next-day priority — each with numbers.</li>
+        <li>11-column time ledger with a local rule-based gist of the window title (opt-in, ≤20 chars).</li>
+        <li>Project attribution from your own keyword list; matched and unmatched minutes always shown together.</li>
+        <li>Onboarding and self-check: <code>--welcome</code>, <code>--doctor</code>, and macOS Screen Time <code>--trial</code>.</li>
+        <li>Optional Feishu daily sheet: off by default, user-enabled, preview + confirm + read-back on every write.</li>
+      </ul>
 
-      <section class="value-grid" id="reports">
-        <article><span>01</span><h2>Turn passive tracking into a useful review.</h2><p>Generate daily, weekly, monthly, customer-timesheet, app-trend, and project reports from your local records.</p></article>
-        <article><span>02</span><h2>Make client time visible without manual timers.</h2><p>Map apps and sanitized window-title patterns to local projects, customers, categories, and billable work.</p></article>
-        <article><span>03</span><h2>Paste directly into the tools you already use.</h2><p>Export Markdown, TSV, CSV, or JSON with formula protection and no hidden tracking.</p></article>
-      </section>
+      <h2>Quick start</h2>
+      <pre><code>cd skills/computer-usage-summary
+python3 scripts/activitywatch_summary.py --doctor
+python3 scripts/activitywatch_summary.py --review --date today
+python3 scripts/activitywatch_summary.py --review --period week</code></pre>
 
-      <section class="privacy" id="privacy">
-        <p class="eyebrow">A DIFFERENT DEFAULT</p>
-        <h2>Your activity history is not our product.</h2>
-        <div class="privacy-points">
-          <p><b>Local by default</b> ActivityWatch data stays on your device.</p>
-          <p><b>Sanitized by design</b> URLs are removed before reports are created.</p>
-          <p><b>Explicit export</b> Nothing is shared until you choose to save or send it.</p>
-        </div>
-      </section>
+      <h2>中文简介</h2>
+      <p>
+        电脑使用复盘：把本机 ActivityWatch 记录整理成 11 列日时间账单、周报/月报、项目归因，以及可选的飞书表格导出。
+        默认只在本机处理，没有遥测；飞书导出由你本人开启，每次写入都要预览确认。安装与用法见
+        <a href="https://github.com/liuyewang/computer-usage-summary-skill/blob/main/README.zh-CN.md">中文 README</a>
+        或 <a href="https://scys.com/skillhub/skills/skl_computer-usage-summary">生财 SkillHub</a>。
+      </p>
 
-      <section class="partners" id="partners">
-        <p class="eyebrow">DESIGN PARTNERS</p>
-        <h2>Help shape the next report you actually need.</h2>
-        <p>We are inviting independent consultants, freelancers, creators, and developers to test local project attribution, billable reports, and weekly reviews. We do not collect email addresses or activity records.</p>
-        <a class="button primary" href="https://github.com/liuyewang/computer-usage-summary-skill/discussions">Join the GitHub discussion</a>
-      </section>
-
-      <section class="chinese">
-        <p class="eyebrow">中文简介</p>
-        <h2>看清时间去向，数据始终留在本机。</h2>
-        <p>Computer Usage Summary 基于本地 ActivityWatch 生成应用时长、项目工时、可计费时间与周回顾。默认不登录、不上传、不安装浏览器扩展，也不会展示完整网址。</p>
-      </section>
+      <footer>
+        MIT License · <a href="https://github.com/liuyewang/computer-usage-summary-skill/blob/main/PRIVACY.md">Privacy</a> ·
+        <a href="https://github.com/liuyewang/computer-usage-summary-skill/blob/main/ROADMAP.md">Roadmap</a>
+      </footer>
     </main>
-    <footer>Open source under MIT. Built for private work reviews.</footer>
   </body>
 </html>

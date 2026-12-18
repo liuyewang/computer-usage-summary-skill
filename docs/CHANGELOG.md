@@ -4,6 +4,14 @@ This is a privacy-safe product and validation log. It records decisions and
 feedback themes, never ActivityWatch events, window titles, URLs, account
 names, local paths, or behavioral telemetry.
 
+## 2026-12-18 - v1.0.3 Privacy, packaging and path-safety hardening
+
+- Removed the optional repeat-use counter script: the package now contains no telemetry or third-party upload code. The only network activity is the local ActivityWatch API (127.0.0.1) and, after the user enables it, lark-cli writing the user's Feishu sheet.
+- `--output` now goes through a single safe writer (authorized root = current directory or `--output-root`, real-path check, symlink refusal, never overwrites); `--project` must resolve inside `--project-root` (default: current directory) before any Git lookup.
+- Install instructions are pinned and verifiable: ActivityWatch v0.14.4 dmg URLs with SHA256, lark-cli `@1.0.101` with init/login steps.
+- English-first bilingual README and package references; SkillHub README and metadata remain bilingual (Chinese body required by the platform).
+- Repository housekeeping: removed stale launch/submission/design-partner docs and internal checkpoints, refreshed the GitHub landing page and plugin metadata, fixed a Windows CI test encoding bug.
+
 ## 2026-12-18 - Local onboarding and evidence-based daily reviews
 
 - Added `--welcome` onboarding card, `--doctor` read-only self-check (app, API, buckets, freshness, Screen Time readability, private config validation) and `--trial` macOS Screen Time app-level preview.
@@ -59,7 +67,8 @@ names, local paths, or behavioral telemetry.
 Which private report is used repeatedly enough to justify a paid local Pro
 trial: client timesheets, personal weekly reviews, or long-term app trends?
 
-See [VALIDATION_SCORECARD.md](VALIDATION_SCORECARD.md) for the evidence gate.
+See the scorecard notes in the project history for the evidence gate.
+
 
 ## 2026-07-27 - v0.2.1 Cross-Platform Packaging
 

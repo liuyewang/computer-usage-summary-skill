@@ -19,7 +19,7 @@ class WelcomeTests(unittest.TestCase):
         text = out.getvalue()
         self.assertEqual(status, 0)
         self.assertIn("能做什么", text)
-        self.assertIn("--doctor", text)
+        self.assertIn("活动记录正常吗", text)
         self.assertIn("总结一下我今天做了什么", text)
         self.assertIn("完全磁盘访问权限", text)
         self.assertTrue(welcome.render().startswith("电脑使用复盘"))

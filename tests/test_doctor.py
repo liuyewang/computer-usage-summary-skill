@@ -66,7 +66,7 @@ class DoctorTests(unittest.TestCase):
         self.assertIn("辅助功能", steps)
         text = doctor.render(data)
         self.assertIn("结论：未通过", text)
-        self.assertTrue(text.rstrip().splitlines()[-1].startswith("- 下一步："))
+        self.assertTrue(any(line.startswith("- 下一步：") for line in text.splitlines()))
         self.assertIn('"ok": false', doctor.render(data, fmt="json"))
 
     def test_stale_bucket_fails_with_restart_step(self):

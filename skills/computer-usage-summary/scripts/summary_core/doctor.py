@@ -169,9 +169,18 @@ def render(data, fmt="markdown"):
     marks = {"ok": "OK", "fail": "FAIL", "warn": "WARN", "info": "INFO"}
     for check in data["checks"]:
         lines.append(f"[{marks.get(check['status'], check['status'])}] {check['detail']}")
-    lines.append("结论：" + ("OK，正在记录" if data["ok"] else "未通过，见下方下一步"))
+    lines.append(
+        "结论："
+        + (
+            "OK，正在记录——现在说「总结今天」就能开始"
+            if data["ok"]
+            else "未通过，见下方下一步"
+        )
+    )
     for step in data["next_steps"]:
         lines.append(f"- 下一步：{step}")
+    if not data["ok"]:
+        lines.append("- 处理完再说「活动记录正常吗」复查也可以")
     return "\n".join(lines) + "\n"
 
 

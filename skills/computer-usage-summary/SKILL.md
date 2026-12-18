@@ -102,6 +102,10 @@ No directory scan is needed. Match configured terms against visible titles in me
 
 For “从何时开始做 X” use `python3 scripts/activitywatch_summary.py --history --keyword "X"` with optional inclusive `--start` and `--end`. This reads available ActivityWatch history only, including explicitly requested prior hosts. Distinguish first appearance, first active match and first day with five cumulative active minutes from verified project work. Do not expose titles. Use a separately authorized project history check for corroboration.
 
+### User corrections to attribution / 归因纠偏
+
+When the user says 把 X 归到 Y 项目 / X 应该算在 Y 里, update the private `~/.config/computer-usage-summary/projects.json` `project_terms` for that label (add the exact token), re-run the day's `--review --json` to confirm the matched minutes moved, and tell the user what changed (before/after minutes). Never move minutes silently, never put real project terms into the repository or SKILL.md.
+
 ### Project review
 
 Use only for authorized project reviews. Start with the requested project's directory or an explicitly agreed set. Never enumerate arbitrary repositories. Keep private paths, aliases and records out of the skill repository. Use the ordinary review without these flags when project access is not requested.

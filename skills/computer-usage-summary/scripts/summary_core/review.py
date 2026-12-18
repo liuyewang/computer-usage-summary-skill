@@ -221,7 +221,7 @@ def build_review(args, start, end, zone, cache=None):
     )
     if not multiple and not covered and not screen and not points and not has_records:
         raise ValueError(
-            "No coverage. Check ActivityWatch or supply dated Screen Time or evidence. "
+            "没有可用的活动记录：先运行自检（--doctor）看看缺什么，或按 references/setup.md 安装 ActivityWatch。 "
             + " ".join(warnings)
         )
     differences = [

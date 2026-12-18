@@ -58,8 +58,13 @@ def _safe(value):
 
 
 def _policy(config):
-    if set(config) - {"deny_apps", "deny_domains"}:
-        raise ValueError("Unknown review config field")
+    extra = sorted(set(config) - {"deny_apps", "deny_domains"})
+    if extra:
+        raise ValueError(
+            "配置里有未知字段："
+            + "、".join(extra)
+            + "（支持 timezone / project_terms / project_aliases / matter_summary / deny_apps / deny_domains；可先跑 --doctor 自检）"
+        )
     apps, domains = [config.get(key, []) for key in ("deny_apps", "deny_domains")]
     if not all(isinstance(group, list) for group in (apps, domains)):
         raise ValueError("Deny lists must be arrays")

@@ -14,7 +14,7 @@ The repository root contains the skill at `skills/computer-usage-summary/` (ofte
 
 ## Review config keys (`projects.json` / `--config`)
 
-- Known keys: `timezone`, `project_terms`, `project_aliases`, `matter_summary`, `deny_apps`, `deny_domains`. `review._policy()` raises `Unknown review config field` for anything else.
+- Known keys: `timezone`, `project_terms`, `project_aliases`, `matter_summary`, `deny_apps`, `deny_domains`. `review._policy()` raises a Chinese `配置里有未知字段：…` error listing the extra keys; `--doctor` reports the same before a review runs.
 - A new key must be popped before `_policy()` in **both** `review.build_review` and `keywords.history` (history re-reads the config and calls `_policy`). Missing the second one breaks `--history --keyword` for any user whose config contains the new key.
 - `matter_summary` is boolean-checked and opt-in. It adds `matter` (≤20 chars) and `matter_seconds` per block, derived locally from sanitized titles; never send raw titles through. Anything stored in `matter` must pass `ledger.label()`: allowed characters are `[\w\u4e00-\u9fff ()（）\-、·]`, the first char must be a letter/CJK/underscore, and the value must not start with `=+-@`, otherwise `rows_for()` raises "Use short plain project labels…". Strip leading parentheses/bullets in the gist generator.
 - `matter` should be dropped for hidden (`[已隐藏]`), URL-like (`[URL omitted]`), generic page titles (新标签页, 登录, 简单问答, 小程序, 全局, 询问, 账号信息) and pure app names; otherwise the 事项 column degrades into noise. Two-character gists are dropped except the whitelist 热榜 and 映稿 (see `test_matter_gist_filters_noise`). A project prefix (`项目：事项`) is added only when exactly one project matched the block — with two matched projects the prefix would misattribute the gist.

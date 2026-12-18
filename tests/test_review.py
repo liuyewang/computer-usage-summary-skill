@@ -85,6 +85,12 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(len(result["suggestions"]), 3)
         self.assertNotIn("CANARY", str(result))
 
+    def test_json_includes_ledger_rows(self):
+        data = self.run_review()
+        self.assertIn("ledger", data)
+        self.assertTrue(all(len(row) == 11 for row in data["ledger"]))
+        self.assertTrue(any(row[0] == "当日汇总" for row in data["ledger"]))
+
     def test_privacy_across_inputs_and_renderers(self):
         self.windows.extend(
             [

@@ -180,7 +180,7 @@ def collect(now=None, hostname=None, requested_zone=None):
             steps.append(f"修好或删掉 {config}（删掉后回到默认，不影响使用）")
     else:
         checks.append(
-            {"id": "config", "status": "info", "detail": "未配置项目词表（可选；说了「把 X 归到 Y 项目」会自动生成）"}
+            {"id": "config", "status": "info", "detail": "未配置项目词表（可选；同意后可开启本地事项摘要并把「X 归到 Y 项目」写进词表）"}
         )
 
     ok = all(c["status"] != "fail" for c in checks)

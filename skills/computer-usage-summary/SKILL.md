@@ -17,7 +17,7 @@ Requires ActivityWatch with window and AFK watchers. Check watcher coverage befo
 
 Handle “总结今天”, “总结今日”, “我今天做了什么” and daily reviews with `--review`. Use the calendar workflow for “总结本周”, “总结上周” and monthly reviews. Return a concise report in the originating conversation. Never execute next-day plans automatically. Do not use legacy review writers.
 
-When maintaining this skill's own code, ledger text, tests or private config keys, read [references/maintenance.md](references/maintenance.md) first.
+When maintaining this skill's own code, ledger text, tests or private config keys, read [references/maintenance.md](references/maintenance.md) first. 生财 SkillHub 的描述、README 与发布记录见 [references/skillhub.md](references/skillhub.md)。
 
 ### Optional Feishu export / 可选飞书写表
 

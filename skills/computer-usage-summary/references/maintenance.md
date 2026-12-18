@@ -90,3 +90,8 @@ When asked to keep optimizing without further prompting, cycle: pick a user-visi
 - Markdown renders category labels in Chinese via `ledger.TYPES` (`AI 工具`, `网页浏览`…); JSON `focus` / `category_totals` keys stay English codes for machines.
 - After editing `periods.py`, run all four period modes and read the first line; after editing `ledger.py`, print 3–4 real rows and look for a 判定 that disagrees with its 事项 or 匹配项目.
 - A concurrent agent may edit the same repo/SKILL.md: re-read the file before patching, and let a failed exact-string patch stop you instead of forcing it.
+
+## Period & review markdown shape
+
+- 区间复盘 markdown 在项目归因后输出 `## 区间要点`（最投入项目占已归因比例 + 归因覆盖 + 单日最高/最低、今天未结束不参与比较 + 未覆盖与缺记录日期）。
+- 每日复盘账单前固定输出 `## 时间账单与复盘` 标题与空行，再贴 ledger markdown。

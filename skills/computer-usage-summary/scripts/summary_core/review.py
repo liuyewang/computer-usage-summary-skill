@@ -370,6 +370,7 @@ def render_review(data, fmt):
         else:
             lines.append("缺少完成任务和同期同项目提交的双重证据，无法估计后台活动。")
     if data["available"]:
+        lines += ["", "## 时间账单与复盘", ""]
         lines.append(markdown(rows_for(data)))
     if data["screen_time"]:
         lines += [

@@ -10,10 +10,9 @@
 A privacy-first Codex skill-only plugin that turns local
 [ActivityWatch](https://activitywatch.net/) data into copyable daily overview,
 app usage, local-time timeline, and foreground browser-page tables. The current
-workflow targets macOS and keeps all activity data on the machine.
+workflow targets macOS. Reviews run locally by default. Optional Feishu exports require user opt-in and approval of each preview.
 
-中文简介：这是一个基于本机 ActivityWatch 的 macOS 电脑使用情况汇总技能。它不会
-上传活动数据，不安装浏览器扩展，也不会展示完整网址。
+在 macOS 上用 ActivityWatch 复盘每日、每周和每月的电脑使用情况。默认本地处理。飞书写表需要用户主动开启并逐次确认预览。
 
 ## Requirements
 
@@ -42,7 +41,7 @@ ln -s /absolute/path/to/computer-usage-summary-skill/skills/computer-usage-summa
 Start a new Codex task after creating or replacing the link so skill metadata
 is rediscovered.
 
-After this repository is published, a GitHub-directory install looks like:
+To install the Skill directly from GitHub:
 
 ```text
 $skill-installer install https://github.com/liuyewang/computer-usage-summary-skill/tree/main/skills/computer-usage-summary

@@ -11,7 +11,7 @@ from .analytics import activity_patterns, long_gaps, task_overlap
 from .classify import classify_activity
 from .intervals import afk_intervals, parse_time
 from .keywords import attribute
-from .ledger import groups as ledger_groups, markdown, rows_for
+from .ledger import TYPES, groups as ledger_groups, markdown, rows_for
 from .models import format_duration
 from .reports import summarize_period
 from .source import ActivityWatchUnavailable, fetch_events
@@ -419,10 +419,10 @@ def render_review(data, fmt):
     lines += ["", "## 专注观察"]
     if data["focus"]:
         lines.append(
-            f"可见前台时长最多的分类为 {data['focus']}。分类可能重叠，时长不能证明专注程度。"
+            f"可见前台时长最多的分类为 {TYPES.get(data['focus'], data['focus'])}。分类可能重叠，时长不能证明专注程度。"
         )
         lines.extend(
-            f"- {key} · {duration(value)}"
+            f"- {TYPES.get(key, key)} · {duration(value)}"
             for key, value in sorted(
                 data["category_totals"].items(), key=lambda item: -item[1]
             )

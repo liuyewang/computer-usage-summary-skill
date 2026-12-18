@@ -7,7 +7,7 @@ from collections import Counter
 from pathlib import Path
 
 from .keywords import attribution
-from .ledger import markdown, rows_for
+from .ledger import TYPES, markdown, rows_for
 from .models import format_duration
 from .review import build_review
 
@@ -226,7 +226,7 @@ def render_period(data, fmt):
             lines.append(f"- {day['date']} · 无监测覆盖")
             continue
         lines.append(
-            f"- {day['date']} · 活跃 {duration(day['active_seconds'])} · 离开 {duration(day['afk_seconds'])} · 未覆盖 {duration(day['untracked_seconds'])} · {day['focus'] or '未知'} · {top} · 切换 {day['switches']} 次"
+            f"- {day['date']} · 活跃 {duration(day['active_seconds'])} · 离开 {duration(day['afk_seconds'])} · 未覆盖 {duration(day['untracked_seconds'])} · {TYPES.get(day['focus'], day['focus']) if day['focus'] else '未知'} · {top} · 切换 {day['switches']} 次"
         )
     for warning in sorted({w for day in data["days"] for w in day["health_warnings"]}):
         lines.append("采集提示 · " + warning)

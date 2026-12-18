@@ -74,7 +74,7 @@ def attribute(terms, windows, active, start, end, blocks, safe):
 
 
 def attribution(rows):
-    return "项目归因（标题匹配分钟）" + "、".join(
+    return "项目归因（标题匹配分钟）：" + "、".join(
         f"{r['project']} {r['foreground_seconds'] / 60:.1f}"
         for r in rows
         if r["foreground_seconds"] > 0

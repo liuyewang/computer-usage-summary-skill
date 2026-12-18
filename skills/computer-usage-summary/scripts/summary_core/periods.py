@@ -188,7 +188,7 @@ def render_period(data, fmt):
     lines.append(
         attribution(data["title_projects"])
         if data["title_projects"]
-        else "项目归因（标题匹配分钟）未匹配"
+        else "项目归因（标题匹配分钟）：未匹配"
     )
     notes = []
     total_active = data["active_seconds"] or 0

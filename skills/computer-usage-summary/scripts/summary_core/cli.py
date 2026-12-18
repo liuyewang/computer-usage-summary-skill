@@ -214,7 +214,7 @@ def main(argv=None, *, on_report=None):
             if local_start >= now or local_end.date() > now.date() + dt.timedelta(
                 days=1
             ):
-                raise ValueError("Cannot review future days")
+                raise ValueError("不能复盘未来的日期：请换成今天或更早的日期（今天只统计到当前时刻）")
             local_end = min(local_end, now)
             if args.keyword is not None:
                 from .keywords import history

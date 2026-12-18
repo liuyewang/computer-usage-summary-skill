@@ -75,3 +75,7 @@ The repository root contains the skill at `skills/computer-usage-summary/` (ofte
 ## Weak-match wording
 
 - A weak project match (<20% share) must not prefix 事项 with `项目：` either: 12-17 had `Waffo Pancake：教师实用图文与映稿视频对接 | 项目待确认` (0.8 min of 13). The prefix is only added when `basis == "标题匹配"` (or `project_share(block) >= 0.2` in `desc()`), so 判定 and 事项 never contradict each other. Do not name a local helper `share` inside `rows_for` — a float variable of the same name is used later for the span share.
+
+## Error message language
+
+- Runtime errors that a Chinese user can hit through conversation (no coverage, future date, unreadable Screen Time) must be Chinese with the next step; keep argparse misuse messages (`--end is required with --start`, mutually exclusive flags) in English — they are developer-facing.

@@ -48,6 +48,15 @@ After this repository is published, a GitHub-directory install looks like:
 $skill-installer install https://github.com/liuyewang/computer-usage-summary-skill/tree/main/skills/computer-usage-summary
 ```
 
+## Optional Feishu export
+
+This single Skill also handles daily and calendar reviews previously served
+by today-review. Local use needs no Feishu account or CLI. The optional
+[Feishu extension](skills/computer-usage-summary/references/feishu.md)
+is disabled by default. Users enable it themselves and separately approve
+each minimized daily preview. It only creates a new date tab in an existing
+monthly workbook and checks the contents after writing.
+
 ## Usage
 
 For a single-day review with hidden window titles, run from the repository root:

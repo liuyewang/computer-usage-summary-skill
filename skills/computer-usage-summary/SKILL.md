@@ -1,6 +1,6 @@
 ---
 name: computer-usage-summary
-description: Use for weekly and monthly activity trends, project origins, app switching, daily computer reviews (每日电脑复盘), project time attribution (按项目复盘), focus and output analysis, supplied Screen Time totals, or when the user asks what they did on a Mac, requests a daily or multi-day ActivityWatch report, needs foreground app time, browser page or tab summaries, local-time activity timelines, or copyable Markdown, TSV, or CSV usage tables.
+description: Use for 总结今日、总结本周、我今天做了什么、今日复盘 and optional Feishu daily review exports, weekly and monthly activity trends, project origins, app switching, daily computer reviews (每日电脑复盘), project time attribution (按项目复盘), focus and output analysis, supplied Screen Time totals, or when the user asks what they did on a Mac, requests a daily or multi-day ActivityWatch report, needs foreground app time, browser page or tab summaries, local-time activity timelines, or copyable Markdown, TSV, or CSV usage tables.
 ---
 
 # Computer Usage Summary
@@ -10,6 +10,14 @@ description: Use for weekly and monthly activity trends, project origins, app sw
 Use local ActivityWatch data to produce an evidence-based, table-first report of what the user did. Report daily focus, specific activities, local time windows, application usage, and observed foreground browser pages.
 
 Requires ActivityWatch with window and AFK watchers. Check watcher coverage before drawing conclusions. It does not use browser extensions, cloud sync, browser history, or complete browser URLs.
+
+## One review entry point
+
+Handle “总结今日”, “我今天做了什么” and daily reviews with `--review`. Use the calendar workflow for “总结本周”, “总结上周” and monthly reviews. Return a concise report in the originating conversation. Never execute next-day plans automatically. Do not use legacy review writers.
+
+### Optional Feishu export / 可选飞书写表
+
+Default OFF. Do not contact Feishu for a summary, including one requested in Feishu. When the user asks for Feishu export or setup, first read [references/feishu.md](references/feishu.md). Only the user may opt in. A configured destination does not authorize an upload. Require explicit approval of each exact daily preview. Use only `scripts/feishu.py`. No automatic writes, overwrites, raw reports or range exports.
 
 ## Core Rules
 

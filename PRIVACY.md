@@ -21,3 +21,13 @@ The project landing page has no analytics script, tracking pixel, or email
 form. Design-partner conversations happen through GitHub Discussions and must
 not include raw ActivityWatch exports, titles, URLs, account names, or local
 paths.
+
+## Optional Feishu Sheets
+
+Saving a file grants no upload permission. The separate Feishu export
+requires interactive user opt-in plus approval of each preview. Only the
+daily date, cutoff, time blocks, totals, switch counts and fixed labels or
+tips go to the selected workbook. Readers of that workbook can see these
+values. Preview requests sheet metadata. Disable stops this extension on
+the local account without deleting remote sheets or revoking CLI access.
+See the [controls and data scope](skills/computer-usage-summary/references/feishu.md).

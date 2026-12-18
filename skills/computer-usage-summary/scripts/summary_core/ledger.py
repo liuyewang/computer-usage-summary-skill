@@ -279,9 +279,10 @@ def rows_for(report):
         span_minutes = max(0.0, raw_minutes - breaks / 60)
         share = min(100.0, report["active_seconds"] / (span_minutes * 60) * 100) if span_minutes else 0.0
         longest = max(kept, key=lambda block: (block["end"] - block["start"]).total_seconds())
+        end_clock = "24:00" if last.date() != first.date() else clock(last)
         add(
             "2",
-            f"有效在岗跨度 {clock(first)}–{clock(last)}（去掉 ≥40 分钟断档后 {span_minutes:.0f} 分钟）内活跃占 {share:.0f}%；"
+            f"有效在岗跨度 {clock(first)}–{end_clock}（去掉 ≥40 分钟断档后 {span_minutes:.0f} 分钟）内活跃占 {share:.0f}%；"
             f"最长连续段 {when(longest)}（{(longest['end'] - longest['start']).total_seconds() / 60:.0f} 分钟）；"
             f"白天 ≥40 分钟离开或未记录 {len(gap_rows)} 段共 {gap_minutes:.0f} 分钟。" + switch_note,
             "",

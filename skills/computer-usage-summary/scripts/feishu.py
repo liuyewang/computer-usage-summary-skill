@@ -4,7 +4,6 @@ import argparse
 import datetime as dt
 import hashlib
 import json
-import math
 import os
 import re
 import secrets
@@ -13,7 +12,7 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from summary_core.models import format_duration
+from summary_core.ledger import HEADERS, rows_for
 
 SETTING = Path.home() / ".config" / "computer-usage-summary" / "feishu.json"
 
@@ -114,79 +113,6 @@ def lark(profile, url, operation, *args, payload=None):
         ) from None
 
 
-def duration(value):
-    if (
-        type(value) not in (int, float)
-        or not math.isfinite(value)
-        or not 0 <= value <= 86400
-    ):
-        raise ValueError("Invalid duration")
-    return format_duration(value)
-
-
-def rows_for(report):
-    # Generated labels and numeric values only. Never forward input cells or free text.
-    day = report["date"]
-    if (
-        dt.date.fromisoformat(day).isoformat() != day
-        or report.get("available") is not True
-        or report.get("days") is not None
-    ):
-        raise ValueError("Expected one covered daily review")
-    cutoff = dt.datetime.fromisoformat(report["cutoff"])
-    if cutoff.tzinfo is None:
-        raise ValueError("Missing local offset")
-    start = dt.datetime.combine(dt.date.fromisoformat(day), dt.time.min, cutoff.tzinfo)
-    if not start < cutoff <= start + dt.timedelta(days=1):
-        raise ValueError("Invalid cutoff")
-    patterns = report["patterns"]
-    rows = [
-        ["今日复盘", day, "截止", cutoff.strftime("%m-%d %H:%M %z")],
-        ["当日汇总", "活跃", "离开", "未记录"],
-        [
-            "时长",
-            duration(report["active_seconds"]),
-            duration(report["afk_seconds"]),
-            duration(report["untracked_seconds"]),
-        ],
-        ["时间账单", "开始", "结束", "活跃"],
-    ]
-    previous = start
-    for block in patterns["blocks"]:
-        left, right = (dt.datetime.fromisoformat(block[k]) for k in ("start", "end"))
-        if (
-            not previous <= left < right <= cutoff
-            or block["active_seconds"] > (right - left).total_seconds() + 0.01
-        ):
-            raise ValueError("Invalid timeline")
-        rows.append(
-            [
-                "前台",
-                left.strftime("%H:%M:%S"),
-                right.strftime("%H:%M:%S"),
-                duration(block["active_seconds"]),
-            ]
-        )
-        previous = right
-    switches = patterns["switches"]
-    returns = patterns["quick_returns"]
-    if any(type(n) is not int or n < 0 for n in (switches, returns)):
-        raise ValueError("Invalid activity counts")
-    rows.extend(
-        [
-            ["复盘结论", f"应用切换 {switches} 次", f"快速返回 {returns} 次", ""],
-            ["低效提示", "短时往返可能涉及弹窗或协作，需结合任务判断。", "", ""],
-            [
-                "次日改进计划",
-                "集中核对同类任务的结果。" if returns else "记录主要任务的验收结果。",
-                "",
-                "",
-            ],
-        ]
-    )
-    return rows
-
-
 def process(report, confirm=None):
     state = setting()
     rows = rows_for(report)
@@ -208,9 +134,11 @@ def process(report, confirm=None):
             else "iso"
         )
     name = cn if style == "cn" else day
+    if not (same_day.fullmatch(name) or name == day):
+        raise ValueError("Only date tabs are allowed")
     sheet = {
         "name": name,
-        "columns": ["A", "B", "C", "D"],
+        "columns": HEADERS,
         "header": False,
         "start_cell": "A1",
         "allow_overwrite": False,
@@ -240,7 +168,7 @@ def process(report, confirm=None):
     ]
     while actual and not any(actual[-1]):
         actual.pop()
-    if [row + [""] * max(0, 4 - len(row)) for row in actual] != rows:
+    if [row + [""] * max(0, len(HEADERS) - len(row)) for row in actual] != rows:
         raise ValueError("Readback mismatch. Inspect before retrying.")
     return {"verified": True, "sheet": name, "rows": len(rows)}
 
@@ -248,13 +176,16 @@ def process(report, confirm=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
-    for name in ("status", "disable", "preview"):
+    for name in ("status", "disable", "preview", "draft"):
         sub.add_parser(name)
     sub.add_parser("enable").add_argument(
         "--config", default=SETTING.with_name("months.json")
     )
     sub.add_parser("upload").add_argument("--confirm", required=True)
     args = parser.parse_args()
+    if args.action == "draft":
+        print(json.dumps(rows_for(json.load(sys.stdin)), ensure_ascii=False))
+        return
     if args.action == "enable":
         enable(args.config)
     elif args.action == "disable":

@@ -6,6 +6,8 @@ import subprocess
 from collections import Counter
 from pathlib import Path
 
+from .keywords import attribution
+from .ledger import markdown, rows_for
 from .models import format_duration
 from .review import build_review
 
@@ -60,6 +62,7 @@ def period_report(args, start, end, zone):
     days = []
     cache = {}
     totals = Counter()
+    keyword_totals = Counter()
     projects = {}
     current = start
     while current < end:
@@ -102,6 +105,9 @@ def period_report(args, start, end, zone):
                 "ai_overlap",
             )
         }
+        day["ledger"] = rows_for(report) if report["available"] else []
+        for row in report["title_projects"]:
+            keyword_totals[row["project"]] += row["foreground_seconds"]
         day["switches"] = report["patterns"]["switches"]
         day["project_seconds"] = {
             p["project"]: p["foreground_seconds"]
@@ -131,6 +137,10 @@ def period_report(args, start, end, zone):
         "ai_away_seconds": round(sum(a["away_seconds"] for a in matched_ai), 1)
         if matched_ai
         else None,
+        "title_projects": [
+            {"project": k, "foreground_seconds": round(v, 3)}
+            for k, v in keyword_totals.most_common()
+        ],
         "start": start.isoformat(),
         "cutoff": end.isoformat(),
         "timezone": zone,
@@ -170,6 +180,11 @@ def render_period(data, fmt):
             + duration(data["ai_away_seconds"])
             + "，可能包含等待。"
         )
+    lines.append(
+        attribution(data["title_projects"])
+        if data["title_projects"]
+        else "项目归因（标题匹配分钟）未匹配"
+    )
     for day in data["days"]:
         top = max(
             day["project_seconds"], key=day["project_seconds"].get, default="无明确项目"
@@ -195,4 +210,7 @@ def render_period(data, fmt):
                 else ""
             )
         )
+    for day in data["days"]:
+        if day["ledger"]:
+            lines.extend(["", "## " + day["date"], markdown(day["ledger"])])
     return "\n".join(lines) + "\n"

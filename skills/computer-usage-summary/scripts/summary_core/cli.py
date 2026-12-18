@@ -100,6 +100,7 @@ def build_parser():
         "--session-index",
         help="Optional local Codex thread index for exact title matching",
     )
+    parser.add_argument("--keyword", help="Literal title query with --history")
     return parser
 
 
@@ -133,9 +134,21 @@ def main(argv=None, *, on_report=None):
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
-        timezone, timezone_name = resolve_timezone(args.timezone)
+        from .keywords import configuration
+
+        if args.keyword is not None:
+            if not args.history:
+                parser.error("--keyword requires --history")
+            args.review = True
+        args.review_config = (
+            configuration(args) if args.review or not args.config else {}
+        )
+        preferred = args.review_config.pop("timezone", None)
+        if preferred is not None and not isinstance(preferred, str):
+            raise ValueError("Expected IANA timezone")
+        timezone, timezone_name = resolve_timezone(args.timezone or preferred)
         start_day, end_day = date_range(args, timezone)
-    except (ValueError, OverflowError) as error:
+    except (ValueError, TypeError, OSError, OverflowError) as error:
         parser.error(str(error))
 
     local_start = dt.datetime.combine(start_day, dt.time.min, timezone)
@@ -167,7 +180,11 @@ def main(argv=None, *, on_report=None):
             ):
                 raise ValueError("Cannot review future days")
             local_end = min(local_end, now)
-            if args.start or args.period:
+            if args.keyword is not None:
+                from .keywords import history
+
+                result = history(args, local_start, local_end, timezone_name)
+            elif args.start or args.period:
                 report = period_report(args, local_start, local_end, timezone_name)
                 result = render_period(report, args.format)
             else:

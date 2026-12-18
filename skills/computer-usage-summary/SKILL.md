@@ -13,7 +13,7 @@ Requires ActivityWatch with window and AFK watchers. Check watcher coverage befo
 
 ## One review entry point
 
-Handle “总结今日”, “我今天做了什么” and daily reviews with `--review`. Use the calendar workflow for “总结本周”, “总结上周” and monthly reviews. Return a concise report in the originating conversation. Never execute next-day plans automatically. Do not use legacy review writers.
+Handle “总结今天”, “总结今日”, “我今天做了什么” and daily reviews with `--review`. Use the calendar workflow for “总结本周”, “总结上周” and monthly reviews. Return a concise report in the originating conversation. Never execute next-day plans automatically. Do not use legacy review writers.
 
 ### Optional Feishu export / 可选飞书写表
 
@@ -22,7 +22,7 @@ Default OFF. Do not contact Feishu for a summary, including one requested in Fei
 ## Core Rules
 
 1. Treat the requested dates as local calendar days.
-2. Resolve the Mac system IANA timezone and state it with the UTC offset. Only an explicit --timezone value may override the system timezone.
+2. State the effective IANA timezone and UTC offset. Resolve --timezone first, then the configured timezone, then the system timezone. Use that zone for boundaries and display.
 3. Convert every displayed timestamp to that timezone. Do not display raw UTC timestamps in a human report.
 4. Merge duplicate and overlapping AFK intervals before calculating time.
 5. Keep each day's active, away, and coverage values at or below 24 hours, or below the shorter local day during a daylight-saving transition.
@@ -47,7 +47,7 @@ Use `--format json` for analysis. Optional inputs must be explicitly supplied or
 
 ### Activity patterns and data checks
 
-Daily Markdown uses all observed blocks, at most 30 minutes each. Gaps over 60 seconds break a block. Only observed active time counts. JSON retains the full sanitized timeline plus `patterns`. Check coverage and warnings before drawing conclusions.
+The local ledger and daily Feishu projection share 11 columns. Use 5–60 minute ledger rows. Adjacent short blocks can join within 60 seconds. Isolated intervals under five minutes stay in the short-activity total. Never invent time to fill a row. The underlying JSON patterns retain up to 30 minutes per block. Separate span from active time. Include the title-based minutes row, three observations with supporting evidence, a potential inefficiency and a concrete next step. Check coverage before drawing conclusions.
 
 - Count an app switch when different foreground apps are separated by at most 5 seconds. A new app segment requires an absence over 60 seconds. For short runs and A → B → A returns, join same-app samples within one second. A return takes at most 30 seconds. Pop-ups and agent windows can trigger changes. Inspect high-switch blocks and ask whether batching would help. Do not infer inefficiency, distraction or wasted minutes from these signals.
 - Show recorded away intervals and uncovered gaps of at least 40 minutes separately. Use the cutoff for today. Never count the remaining hours of today as missing.
@@ -64,6 +64,18 @@ python3 scripts/activitywatch_summary.py --review --start 2025-01-01 --end 2025-
 Choose week, last-week, month or last-month. Weeks start Monday. Explicit end dates are inclusive. Show daily patterns, changes in project mix, coverage and the cutoff. Exclude missing days and the unfinished day from the recorded-day mean. Partial historical coverage can depress it. Screen Time and evidence files are single-day inputs.
 
 For project origins, state the searched interval, first matched active title, first dated commit or progress heading, earliest reachable Git root and accumulated matched time separately. Never infer a definitive start from isolated browsing, a copied repository or missing logs.
+
+### Title attribution and keyword history
+
+Read the local ~/.config/computer-usage-summary/projects.json if present. The optional `--config` object overrides keys. Explicit `--timezone` wins. Example private config:
+
+```json
+{"timezone":"Asia/Shanghai","project_terms":{"Alpha":["Alpha Studio","项目甲"]}}
+```
+
+No directory scan is needed. Match configured terms against visible titles in memory, remove AFK, ignore ambiguous overlaps and emit labels and minutes only. Generic terms can misattribute unrelated work. Keep labels safe for sharing. Include 项目归因（标题匹配分钟） in daily and calendar reviews. The project directory view and title view overlap and must never be summed. Per-day 11-column drafts are under `days[].ledger` for range JSON. No workbook access is required.
+
+For “从何时开始做 X” use `python3 scripts/activitywatch_summary.py --history --keyword "X"` with optional inclusive `--start` and `--end`. This reads available ActivityWatch history only, including explicitly requested prior hosts. Distinguish first appearance, first active match and first day with five cumulative active minutes from verified project work. Do not expose titles. Use a separately authorized project history check for corroboration.
 
 ### Project review
 

@@ -10,7 +10,7 @@ from pathlib import Path
 from .intervals import clip_event, overlap, parse_time
 
 
-def _foreground(windows, active, start, end, markers, titles):
+def _foreground(windows, active, start, end, markers, titles, tagged=None):
     # Split at every boundary. Competing observations cannot earn the
     # same second twice, even if one of them has no project marker.
     changes = defaultdict(Counter)
@@ -33,7 +33,14 @@ def _foreground(windows, active, start, end, markers, titles):
     previous = start
     for moment, change in sorted(changes.items()):
         if len(live) == 1 and None not in live:
-            totals[next(iter(live))] += overlap(previous, moment, active)
+            key = next(iter(live))
+            totals[key] += overlap(previous, moment, active)
+            if tagged is not None:
+                tagged.extend(
+                    (max(a, previous), min(b, moment), key)
+                    for a, b in active
+                    if a < moment and b > previous
+                )
         live.update(change)
         live = +live
         previous = moment

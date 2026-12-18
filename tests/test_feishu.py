@@ -166,3 +166,42 @@ class FeishuTests(unittest.TestCase):
             self.reply({"sheets": [{"sheet_name": "2月3", "data": rows}]}),
         ]
         self.assertRaises(ValueError, feishu.process, self.report, draft["confirm"])
+
+    def test_rich_rows_merge_without_padding_or_raw_titles(self):
+        def block(left, right):
+            return {
+                "start": f"2025-02-03T10:{left:02}:00+08:00",
+                "end": f"2025-02-03T10:{right:02}:00+08:00",
+                "active_seconds": 60 * (right - left),
+                "title": "PRIVATE",
+                "projects": ["Alpha"],
+                "switches": 1,
+            }
+
+        self.report["patterns"]["blocks"] = [block(0, 2), block(2, 10), block(30, 31)]
+        blocks = self.report["patterns"]["blocks"]
+        blocks[0]["category"] = "communication"
+        blocks[1].update(category="development", title_seconds={"Alpha": 20})
+        self.report["title_projects"] = [
+            {"project": "Alpha", "foreground_seconds": 660}
+        ]
+        rows = feishu.rows_for(self.report)
+        self.assertTrue(all(len(r) == 11 for r in rows))
+        self.assertNotIn("PRIVATE", str(rows))
+        self.assertIn("Alpha 11.0", str(rows))
+        self.assertEqual(
+            next(r[8] for r in rows if r[9] == "ActivityWatch"), "开发工具"
+        )
+        self.assertEqual([r[2] for r in rows if r[9] == "ActivityWatch"], ["10"])
+        self.assertIn("00:01:00", str(next(r for r in rows if r[0] == "短片段汇总")))
+        self.assertEqual(sum(r[0] in ("1", "2", "3") for r in rows), 3)
+        self.report["patterns"]["blocks"][0]["projects"] = ["=BAD"]
+        self.assertRaises(ValueError, feishu.rows_for, self.report)
+
+    def test_only_date_sheet_and_never_sheet1(self):
+        self.enable()
+        self.run_cli.return_value = self.reply({"sheets": [{"sheet_name": "Sheet1"}]})
+        draft = feishu.process(self.report)
+        self.assertEqual(draft["sheet"], self.report["date"])
+        self.assertNotIn("Sheet1", str(draft))
+        self.assertEqual(self.run_cli.call_count, 1)

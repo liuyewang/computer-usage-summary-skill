@@ -264,3 +264,68 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(report["projects"][0]["commits"], ["1234567890"])
         self.assertIsNone(report["active_seconds"])
         self.assertIsNone(report["unassigned_seconds"])
+
+    def test_default_private_terms_and_time_zone(self):
+        prefs = self.folder / ".config/computer-usage-summary"
+        prefs.mkdir(parents=True)
+        (prefs / "projects.json").write_text(
+            json.dumps(
+                {"timezone": "Asia/Shanghai", "project_terms": {"Alpha": ["canary"]}}
+            )
+        )
+        with (
+            mock.patch.object(pathlib.Path, "home", return_value=self.folder),
+            contextlib.redirect_stdout(io.StringIO()) as out,
+        ):
+            cli.main(["--review", "--date", "2026-01-02", "--format", "json"])
+            data = json.loads(out.getvalue())
+            self.assertEqual(data["timezone"], "Asia/Shanghai")
+            self.assertEqual(data["projects"][0]["active_minutes"], 1)
+            self.assertNotIn("CANARY", str(data))
+            self.assertEqual(self.run_review()["timezone"], "Asia/Singapore")
+            self.assertIn("项目归因（标题匹配分钟）", self.run_review(fmt="markdown"))
+
+    def test_title_conflicts_and_filters(self):
+        cfg = self.file({"project_terms": {"Alpha": ["canary"], "Beta": ["Other"]}})
+        self.windows.append(dict(self.event(app="Code", title="Other"), duration=30))
+        self.assertEqual(
+            self.run_review("--config", cfg)["projects"][0]["foreground_seconds"], 30
+        )
+        self.windows[0]["data"]["title"] = "CANARY Other"
+        self.assertEqual(self.run_review("--config", cfg)["projects"], [])
+        cfg = self.file({"project_terms": {"Alpha": ["CANARY"]}, "deny_apps": ["Code"]})
+        self.assertEqual(self.run_review("--config", cfg)["projects"], [])
+
+    def test_keyword_history_is_read_only_and_separates_first_sighting(self):
+        from summary_core import keywords
+
+        self.windows[0]["duration"] = 600
+        states = [
+            dict(
+                self.event(status="not-afk"),
+                timestamp="2026-01-01T16:01:00Z",
+                duration=300,
+            )
+        ]
+        with (
+            mock.patch.object(
+                keywords, "fetch_events", return_value=(self.windows, states)
+            ),
+            contextlib.redirect_stdout(io.StringIO()) as out,
+        ):
+            cli.main(
+                [
+                    "--history",
+                    "--keyword",
+                    "canary",
+                    "--format",
+                    "json",
+                    "--timezone",
+                    "Asia/Shanghai",
+                ]
+            )
+            data = json.loads(out.getvalue())
+            self.assertNotIn("CANARY", str(data))
+            self.assertNotEqual(data["first_seen"], data["first_active"])
+            self.assertEqual(data["first_5min_day"], "2026-01-02")
+            self.assertEqual(data["active_seconds"], 300)

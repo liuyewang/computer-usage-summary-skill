@@ -8,7 +8,10 @@ import sys
 from collections import defaultdict
 
 from .analytics import activity_patterns, long_gaps, task_overlap
+from .classify import classify_activity
 from .intervals import afk_intervals, parse_time
+from .keywords import attribute
+from .ledger import markdown, rows_for
 from .models import format_duration
 from .reports import summarize_period
 from .source import ActivityWatchUnavailable, fetch_events
@@ -136,9 +139,8 @@ def build_review(args, start, end, zone, cache=None):
     multiple = cache is not None
     if cache is None:
         cache = {}
-    if "config" not in cache:
-        cache["config"] = _load(args.config, None)
-    config = cache["config"].copy()
+    config = args.review_config.copy()
+    terms = config.pop("project_terms", {})
     aliases = config.pop("project_aliases", {})
     allowed = _policy(config)
     screen = _screen(_load(args.screen_time, "apps"), start.date(), allowed)
@@ -174,6 +176,8 @@ def build_review(args, start, end, zone, cache=None):
     active, away = afk_intervals(afk, start, end)
     patterns = activity_patterns(visible, active, start, end, _safe)
     patterns["long_gaps"] = long_gaps(active, away, start, end)
+    for block in patterns["blocks"]:
+        block["category"] = classify_activity(block["top_apps"][0], "")["category"]
     spans = []
     points = _points(evidence, start, allowed, timeline, active)
     covered = bool(summary["coverage_seconds"])
@@ -195,6 +199,13 @@ def build_review(args, start, end, zone, cache=None):
             cache,
             spans,
         )
+    title_projects = (
+        attribute(terms, visible, active, start, end, patterns["blocks"], _safe)
+        if terms
+        else []
+    )
+    if not args.project:
+        projects = title_projects
     has_records = any(
         row["commits"]
         or row["codex_sessions"]
@@ -264,6 +275,7 @@ def build_review(args, start, end, zone, cache=None):
         "evidence": points,
         "screen_time": differences,
         "projects": projects,
+        "title_projects": title_projects,
         "skipped_session_files": skipped,
         "unassigned_seconds": max(
             0,
@@ -329,18 +341,8 @@ def render_review(data, fmt):
             )
         else:
             lines.append("缺少完成任务和同期同项目提交的双重证据，无法估计后台活动。")
-    lines += ["", "## 前台时间线", "按真实区间汇总，每段最多 30 分钟，列出前三个应用。"]
-    for row in patterns["blocks"]:
-        lines.append(
-            f"- {row['start'][11:19]}–{row['end'][11:19]} · {'、'.join(row['top_apps'])} · {duration(row['active_seconds'])} · 切换 {row['switches']} 次"
-        )
-    if not patterns["blocks"]:
-        lines.append("无可显示的前台区间。")
-    elif patterns["unresolved_seconds"]:
-        lines.append(
-            "冲突、隐藏或缺少前台记录的活跃时间 "
-            + duration(patterns["unresolved_seconds"])
-        )
+    if data["available"]:
+        lines.append(markdown(rows_for(data)))
     if data["screen_time"]:
         lines += [
             "",
@@ -351,7 +353,7 @@ def render_review(data, fmt):
             lines.append(
                 f"- {row['app']} · {duration(row['seconds'])} · 差额 {duration(row['excess_seconds'])}"
             )
-    if data["projects"]:
+    if data["projects"] and data["projects"][0].get("source") != "title":
         lines += [
             "",
             "## 项目核对",

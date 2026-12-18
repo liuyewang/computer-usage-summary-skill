@@ -53,7 +53,7 @@ This single Skill also handles daily and calendar reviews previously served
 by today-review. Local use needs no Feishu account or CLI. The optional
 [Feishu extension](skills/computer-usage-summary/references/feishu.md)
 is disabled by default. Users enable it themselves and separately approve
-each minimized daily preview. It only creates a new date tab in an existing
+each 11-column daily preview, including any configured project labels. It only creates a new date tab in an existing
 monthly workbook and checks the contents after writing.
 
 ## Usage
@@ -67,6 +67,8 @@ python3 skills/computer-usage-summary/scripts/activitywatch_summary.py --review 
 Optional local inputs include Screen Time totals, timestamped output summaries
 and app/domain exclusions. See the [review input formats](skills/computer-usage-summary/SKILL.md).
 Imported totals stay separate from ActivityWatch time. Output evidence adds no duration.
+Local title attribution uses an optional private `~/.config/computer-usage-summary/projects.json` with `timezone` and `project_terms` (project labels mapped to literal title terms). Use `--history --keyword "Example"` for first observed and first active matches. Range reviews include per-day offline ledgers. See [review settings](skills/computer-usage-summary/SKILL.md#title-attribution-and-keyword-history).
+
 Daily reviews summarize switches, quick returns, active time blocks, long
 gaps and local watcher health. Try `--review --period week` or
 `--review --period last-month` for calendar summaries. Add `--history`

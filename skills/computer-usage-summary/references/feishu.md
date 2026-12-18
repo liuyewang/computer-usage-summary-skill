@@ -23,8 +23,16 @@ python3 scripts/feishu.py disable
 ## 每次写入单独确认
 
 1. 用户明确提出上传某天的日报后，核对日期、账号、工作簿和可见范围。只接受本 Skill 的单日 `--review --format json`。使用同一份内存快照分别通过 stdin 传给下方两条命令。只有用户明确要求保存时才落盘。已有经授权的私人快照可以通过输入重定向使用。
-2. `python3 scripts/feishu.py preview` 读取工作簿元数据，不写入。向用户展示目标、表页和完整预览。仅包含日期、时段、活跃及离开汇总、切换统计与固定提示。窗口标题、项目名、应用名、会话、Git 记录、原始事件和自定义文本不会发送。
+2. `python3 scripts/feishu.py preview` 读取工作簿元数据，不写入。向用户展示目标、表页和完整预览。内容为 11 列富表，包含日期、时间账单、活动类型、配置的项目标签与匹配分钟、当日统计、三条带证据结论、低效提示和次日计划。项目标签可能敏感，须明确提示并逐次确认。不发送原始窗口标题、网址、应用名、会话、提交内容和导入的自由文本。
 3. 等用户明确确认这一次预览，再将返回的 confirm 值传给 `python3 scripts/feishu.py upload --confirm VALUE`。确认值校验内容和目标，不能代替用户同意。内容变化、关闭后重新开启或目标变化时重新预览。不要后台定时上传。
 4. 只新增当天表页，不覆盖、不追加、不删除。已有同日期页时停止。成功以同一身份逐行回读一致为准。部分成功、超时或读回失败时先核对实际工作簿，不自动重试。跨日补录按天分别确认。
 
 Feishu is off by default. Only the user may enable it interactively. Never treat a summary, a configured workbook, or past consent as permission to upload. Preview the exact daily projection and destination and obtain fresh approval before each write. Never use a fallback writer.
+
+## 月度目标与补录
+
+- 私人配置默认为 `~/.config/computer-usage-summary/months.json`。每月只追加已核实的月份、身份及工作簿，不复制上月链接充当新目标。内容改变后由用户重新启用。Sheet1 为独立汇总，禁止选择或修改。只允许新建日期页。
+- 若 profile 位于 Hermes 独立配置，登录、查询状态、preview 和 upload 必须在同一个指定 HERMES_HOME 的环境中运行。先用 `lark-cli auth status --profile PROFILE` 核对应用和用户身份。找不到 profile 时先检查环境，不切换默认账号或自动重建。
+- 计划写入前，由用户本人运行 `lark-cli auth login --profile PROFILE --domain sheets` 完成授权，PROFILE 取对应月份的 lark_profile。确认实际账号和权限。若需要保留其他业务域，先核对现有范围再选择授权命令。授权与预览确认不能互相替代。
+- 批量 **本地** 草稿用 `python3 scripts/activitywatch_summary.py --review --start YYYY-MM-DD --end YYYY-MM-DD --format json`，查看每个 `days[].ledger`。单日同版式离线检查可用 `python3 scripts/activitywatch_summary.py --review --date YYYY-MM-DD --format json | python3 scripts/feishu.py draft`，不开启也不联网访问飞书。
+- 正式补录按天重新生成单日 JSON，同一份输入先 preview，获得当前预览的明确确认后再 upload。遇到已有表页跳过，任何不确定回执先核查。禁止以定时任务、循环或旧仓库脚本批量写入。

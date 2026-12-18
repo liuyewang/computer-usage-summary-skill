@@ -79,3 +79,14 @@ The repository root contains the skill at `skills/computer-usage-summary/` (ofte
 ## Error message language
 
 - Runtime errors that a Chinese user can hit through conversation (no coverage, future date, unreadable Screen Time) must be Chinese with the next step; keep argparse misuse messages (`--end is required with --start`, mutually exclusive flags) in English — they are developer-facing.
+
+## Dogfood loop (iteration procedure)
+
+When asked to keep optimizing without further prompting, cycle: pick a user-visible flow (`--welcome`, `--doctor`, `--trial`, `--review` day / week / last-week / month / last-month, `--history`, `feishu.py draft`, error paths), run it on real data, read the printed output the way a user would, and fix self-contradictions before adding features. Each fix: edit code/docs → run the suite → commit and push → append one imperative rule here. The loop ends when the printed text no longer contradicts itself or says the wrong thing, not when tests pass.
+
+- 备注 column: `连续活跃` when span − active < 1 min, else `含约 N 分钟间歇`; never print one static phrase on every row.
+- `区间要点` in period markdown: top project with share of active, peak/low day **excluding today** when today is unfinished (say so), untracked total when ≥30 min, missing days list. `data["cutoff"]` is exclusive, so today = `cutoff[:10]`.
+- Clock edge: a working span ending at next-day midnight prints `24:00`, never `00:00`.
+- Markdown renders category labels in Chinese via `ledger.TYPES` (`AI 工具`, `网页浏览`…); JSON `focus` / `category_totals` keys stay English codes for machines.
+- After editing `periods.py`, run all four period modes and read the first line; after editing `ledger.py`, print 3–4 real rows and look for a 判定 that disagrees with its 事项 or 匹配项目.
+- A concurrent agent may edit the same repo/SKILL.md: re-read the file before patching, and let a failed exact-string patch stop you instead of forcing it.

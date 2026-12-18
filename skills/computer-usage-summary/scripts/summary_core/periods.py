@@ -194,10 +194,12 @@ def render_period(data, fmt):
     total_active = data["active_seconds"] or 0
     if data["title_projects"]:
         top = data["title_projects"][0]
-        share = 100 * top["foreground_seconds"] / total_active if total_active else 0
+        matched = sum(p["foreground_seconds"] for p in data["title_projects"])
+        share = 100 * top["foreground_seconds"] / matched if matched else 0
+        coverage = 100 * matched / total_active if total_active else 0
         notes.append(
-            f"最投入项目：{top['project']} {duration(top['foreground_seconds'])}（占活跃 {share:.0f}%）；"
-            f"有归因项目 {len(data['title_projects'])} 个"
+            f"最投入项目：{top['project']} {duration(top['foreground_seconds'])}（占已归因 {share:.0f}%）；"
+            f"归因覆盖 {duration(matched)}（占活跃 {coverage:.0f}%，{len(data['title_projects'])} 个项目）"
         )
     today = data["cutoff"][:10]
     closed = [d for d in data["days"] if d["active_seconds"] is not None and d["date"] != today]

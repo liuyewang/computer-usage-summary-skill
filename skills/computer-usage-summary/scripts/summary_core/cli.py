@@ -128,17 +128,26 @@ def build_parser():
     return parser
 
 
+def parse_day(text):
+    try:
+        return dt.date.fromisoformat(text)
+    except ValueError as error:
+        raise ValueError(
+            f"日期格式应为 YYYY-MM-DD（如 2026-12-17），或 today：{text}"
+        ) from error
+
+
 def date_range(args, timezone):
     if args.start:
         if not args.end:
             raise ValueError("--end is required with --start")
-        start_day = dt.date.fromisoformat(args.start)
-        end_day = dt.date.fromisoformat(args.end)
+        start_day = parse_day(args.start)
+        end_day = parse_day(args.end)
     else:
         start_day = (
             dt.datetime.now(timezone).date()
             if args.date in (None, "today")
-            else dt.date.fromisoformat(args.date)
+            else parse_day(args.date)
         )
         end_day = start_day
     if end_day < start_day:

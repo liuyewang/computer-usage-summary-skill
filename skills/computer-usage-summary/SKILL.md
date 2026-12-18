@@ -108,7 +108,7 @@ For “从何时开始做 X” use `python3 scripts/activitywatch_summary.py --h
 
 ### User corrections to attribution / 归因纠偏
 
-When the user says 把 X 归到 Y 项目 / X 应该算在 Y 里, update the private `~/.config/computer-usage-summary/projects.json` `project_terms` for that label (add the exact token), re-run the day's `--review --json` to confirm the matched minutes moved, and tell the user what changed (before/after minutes). Never move minutes silently, never put real project terms into the repository or SKILL.md.
+When the user says 把 X 归到 Y 项目 / X 应该算在 Y 里, update the private `~/.config/computer-usage-summary/projects.json` `project_terms` for that label (add the exact token), re-run the day's `--review --json` to confirm the matched minutes moved, and tell the user what changed (before/after minutes). Never move minutes silently, never put real project terms into the repository or SKILL.md. Window titles hold only app + title, never content: a generic conversation title (e.g. 分析竞品 - 豆包) cannot show which target was analyzed, so when the user asks where such a figure comes from, state the raw source (bucket, app, exact titles, minutes), say the product attribution rests on their confirmation, and offer a neutral label or revert. After any term change, diff each day's `title_projects` before vs after and refresh every day whose numbers moved — not only days whose ledger row displays the keyword.
 
 ### Project review
 

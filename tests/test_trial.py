@@ -1,4 +1,6 @@
+import contextlib
 import datetime as dt
+import io
 import pathlib
 import sqlite3
 import sys
@@ -11,7 +13,7 @@ SCRIPTS = (
     / "skills/computer-usage-summary/scripts"
 )
 sys.path.insert(0, str(SCRIPTS))
-from summary_core import trial
+from summary_core import cli, trial
 
 ZONE = dt.timezone(dt.timedelta(hours=8))
 
@@ -82,6 +84,14 @@ class TrialTests(unittest.TestCase):
                 path=str(self.db) + ".missing",
             )
         self.assertIn("完全磁盘访问权限", str(caught.exception))
+
+
+    def test_invalid_date_is_a_friendly_error(self):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = cli.main(["--trial", "--date", "2026-13-01"])
+        self.assertEqual(code, 2)
+        self.assertIn("YYYY-MM-DD", err.getvalue())
 
 
 if __name__ == "__main__":

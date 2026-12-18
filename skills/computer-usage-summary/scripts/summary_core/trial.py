@@ -9,6 +9,7 @@ import json
 import os
 import plistlib
 import sqlite3
+import sys
 
 DB = os.path.expanduser("~/Library/Application Support/Knowledge/knowledgeC.db")
 COCOA = dt.datetime(2001, 1, 1, tzinfo=dt.timezone.utc)
@@ -117,7 +118,7 @@ def render(data, fmt="markdown"):
         return json.dumps(data, ensure_ascii=False, indent=2)
     if not data["available"]:
         return (
-            f"# macOS Screen Time 试用复盘 · {data['date']}\n"
+            f"# macOS Screen Time 试用复盘 · {data['date']} ({data['timezone']})\n"
             "当天没有可用的 Screen Time 记录。\n"
         )
     cut = data.get("cutoff") or ""
@@ -163,7 +164,17 @@ def run(args):
     zone, name = resolve_timezone(getattr(args, "timezone", None) or preferred)
     now = dt.datetime.now(zone)
     text = getattr(args, "date", None) or "today"
-    day = dt.date.fromisoformat(text) if text != "today" else now.date()
+    if text == "today":
+        day = now.date()
+    else:
+        try:
+            day = dt.date.fromisoformat(text)
+        except ValueError:
+            print(
+                "日期格式应为 YYYY-MM-DD（如 2026-12-17），或写 today。",
+                file=sys.stderr,
+            )
+            return 2
     start = dt.datetime.combine(day, dt.time.min, zone)
     end = min(start + dt.timedelta(days=1), now)
     data = summarize(start, end, zone, name)

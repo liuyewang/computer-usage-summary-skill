@@ -38,5 +38,5 @@
       "when": "feishu.py upload 完成并回读校验通过后上报"
     }
   ],
-  "changelog": "周期复盘入口也在读取 Git 前先校验 --project 是否位于授权根目录内（与项目复盘一致）；维护文档去掉会被静态扫描误报的字面量，并新增包卫生与 --output 旁路单测。"
+  "changelog": "周期复盘入口读取 Git 前先显式校验 --project-root；安装与飞书接入文档改为英文在前、中文在后的双语版并补充 Windows/Linux 固定版本说明；新增包卫生与 --output 旁路单测；仓库 README 拆为英文主版 + README.zh-CN.md，清理过期文档。"
 }

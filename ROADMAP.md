@@ -15,8 +15,9 @@
 
 ## Next
 
-- Directory listings beyond SkillHub (skills.sh, ClawHub, LobeHub, SkillsMP,
-  Cursor Directory) once each platform's submission rules are verified.
+- LobeHub listing (skills.sh, ClawHub, Cursor Directory, HOL Registry, SkillsMP
+  and Awesome Codex Plugins already list or mirror this repository; mirrors pick
+  up `main` automatically and ClawHub is pushed per release).
 - English-first setup walkthroughs for Windows and Linux with pinned
   ActivityWatch installs (macOS is verified today; other systems are best-effort).
 - More rule-based `matter` gist patterns and per-project attribution suggestions

@@ -1,6 +1,6 @@
 ---
 name: computer-usage-summary
-description: Use for daily computer reviews (每日电脑复盘), project time attribution (按项目复盘), focus and output analysis, supplied Screen Time totals, or when the user asks what they did on a Mac, requests a daily or multi-day ActivityWatch report, needs foreground app time, browser page or tab summaries, local-time activity timelines, or copyable Markdown, TSV, or CSV usage tables.
+description: Use for weekly and monthly activity trends, project origins, app switching, daily computer reviews (每日电脑复盘), project time attribution (按项目复盘), focus and output analysis, supplied Screen Time totals, or when the user asks what they did on a Mac, requests a daily or multi-day ActivityWatch report, needs foreground app time, browser page or tab summaries, local-time activity timelines, or copyable Markdown, TSV, or CSV usage tables.
 ---
 
 # Computer Usage Summary
@@ -37,6 +37,26 @@ Use `--format json` for analysis. Optional inputs must be explicitly supplied or
 - `--config privacy.json` accepts `{"deny_apps":["Private App"],"deny_domains":["example.org"]}`. App names match exactly ignoring case. Domains match visible text only. Blocking removes details before classification but keeps overall AFK coverage and active time. Window titles and URLs are omitted in review output. Imported summaries can contain sensitive free text even after pattern filtering. Do not share them without review.
 - Report coverage, chronological foreground intervals with classification confidence, categories, output evidence, focus observations and three prioritized suggestions. Group long timelines for readability. Category totals can overlap. If only imported data exists, label coarse totals and leave measured activity unknown. If no data exists, explain what is missing. Review mode does not invoke the optional participation counter.
 
+### Activity patterns and data checks
+
+Daily Markdown uses all observed blocks, at most 30 minutes each. Gaps over 60 seconds break a block. Only observed active time counts. JSON retains the full sanitized timeline plus `patterns`. Check coverage and warnings before drawing conclusions.
+
+- Count an app switch when different foreground apps are separated by at most 5 seconds. A new app segment requires an absence over 60 seconds. For short runs and A → B → A returns, join same-app samples within one second. A return takes at most 30 seconds. Pop-ups and agent windows can trigger changes. Inspect high-switch blocks and ask whether batching would help. Do not infer inefficiency, distraction or wasted minutes from these signals.
+- Show recorded away intervals and uncovered gaps of at least 40 minutes separately. Use the cutoff for today. Never count the remaining hours of today as missing.
+- Review mode checks the running ActivityWatch host and watcher freshness (10 minutes stale or over 2 minutes ahead). Current health warnings cannot explain a past outage. Multiple same-host buckets contribute by interval union. Only add `--old-host PREVIOUS_NAME` for a confirmed former name of this device. Never combine unrelated devices. The original table workflow retains latest-bucket behavior.
+
+### Weekly, monthly and project history reviews
+
+~~~bash
+python3 scripts/activitywatch_summary.py --review --period week
+python3 scripts/activitywatch_summary.py --review --period last-month
+python3 scripts/activitywatch_summary.py --review --start 2025-01-01 --end 2025-01-31 --history --project /path/to/Alpha
+~~~
+
+Choose week, last-week, month or last-month. Weeks start Monday. Explicit end dates are inclusive. Show daily patterns, changes in project mix, coverage and the cutoff. Exclude missing days and the unfinished day from the recorded-day mean. Partial historical coverage can depress it. Screen Time and evidence files are single-day inputs.
+
+For project origins, state the searched interval, first matched active title, first dated commit or progress heading, earliest reachable Git root and accumulated matched time separately. Never infer a definitive start from isolated browsing, a copied repository or missing logs.
+
 ### Project review
 
 Use only for authorized project reviews. Start with the requested project's directory or an explicitly agreed set. Never enumerate arbitrary repositories. Keep private paths, aliases and records out of the skill repository. Use the ordinary review without these flags when project access is not requested.
@@ -51,6 +71,8 @@ python3 scripts/activitywatch_summary.py --review --date today \
 - Count only active foreground time with a unique match. Report unmatched and conflicting seconds as unassigned. These are estimates from visible titles. Never infer project durations from commit spacing, session spans or launch counts.
 - Each folder also supplies reachable HEAD commit IDs by committer time (all authors), and dated Markdown heading line numbers in root PROGRESS.md or LOOP-PROGRESS.md. Missing sources are unknown. Inspect only authorized references to verify actual outcomes and pending work. Do not assume commits were published or that a progress heading means completion.
 - Optional `--codex-sessions` streams local rollout files, including older threads, counting distinct matching workspace threads with a task start that day. Child agents are excluded. Optional `--session-index` adds exact unique current thread names for ChatGPT/Codex foreground matching. Renames and missing logs may reduce coverage. Do not quote thread names, chat bodies or raw logs. Show a compact per-project table, distinguish project evidence from personal output, and prioritize recommendations using the confirmed outcomes.
+
+For possible background work, require both completed top-level Codex task timestamps and a same-folder Git commit within the clipped interval that day. Overlapping qualifying intervals count once across all projects. Report overlap with active, away and unknown time separately. These are corroborated time windows only. They can include waits, manual commits or other authors. A missing match cannot establish inactivity. Never add them to personal work hours.
 
 ## Workflow
 

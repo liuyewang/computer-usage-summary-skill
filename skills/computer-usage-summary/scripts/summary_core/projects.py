@@ -1,5 +1,6 @@
 """Opt-in, local project evidence. Never assign time from background events."""
 
+import datetime as dt
 import json
 import re
 import subprocess
@@ -63,7 +64,7 @@ def _commits(folder, start, end):
     except (OSError, subprocess.SubprocessError):
         return None
     return [
-        sha[:10]
+        (int(stamp), sha[:10])
         for row in output.splitlines()
         for stamp, sha in [row.split()]
         if start.timestamp() <= int(stamp) < end.timestamp()
@@ -84,12 +85,12 @@ def _progress(folder, day):
     return hits or None
 
 
-def _sessions(root, folders, start, end):
+def _sessions(root, folders, start):
     """Include older threads updated that day. Ignore message bodies and child agents."""
     root = Path(root).expanduser()
     if not root.is_dir():
         raise ValueError("Invalid sessions directory")
-    threads = {}
+    records = []
     skipped = 0
     for file in root.glob("*/*/*/rollout-*.jsonl"):
         if file.is_symlink() or file.stat().st_mtime < start.timestamp():
@@ -106,23 +107,46 @@ def _sessions(root, folders, start, end):
                 if folder not in folders:
                     continue
                 for line in stream:
-                    if (
-                        b'"event_msg"' not in line[:200]
-                        or b'"task_started"' not in line[:300]
+                    if b'"event_msg"' not in line[:200] or not any(
+                        tag in line[:300]
+                        for tag in (b'"task_started"', b'"task_complete"')
                     ):
                         continue
                     event = json.loads(line)
-                    if (
-                        event["type"] == "event_msg"
-                        and event["payload"]["type"] == "task_started"
-                    ):
+                    payload = event["payload"]
+                    if event["type"] != "event_msg":
+                        continue
+                    if payload["type"] == "task_started":
                         stamp = parse_time(event["timestamp"])
-                        if start <= stamp < end:
-                            threads[meta["id"]] = folder
-                            break
-        except (ValueError, KeyError, TypeError, AttributeError, OSError):
+                        if stamp.tzinfo and stamp >= start:
+                            records.append((folder, meta["id"], stamp, None))
+                    elif payload["type"] == "task_complete":
+                        left = payload.get("started_at")
+                        right = payload.get("completed_at")
+                        if (
+                            isinstance(left, int)
+                            and isinstance(right, int)
+                            and left < right
+                            and right > start.timestamp()
+                        ):
+                            records.append(
+                                (
+                                    folder,
+                                    meta["id"],
+                                    dt.datetime.fromtimestamp(left, dt.timezone.utc),
+                                    dt.datetime.fromtimestamp(right, dt.timezone.utc),
+                                )
+                            )
+        except (
+            ValueError,
+            KeyError,
+            TypeError,
+            AttributeError,
+            OverflowError,
+            OSError,
+        ):
             skipped += 1
-    return threads, skipped
+    return records, skipped
 
 
 def _thread_titles(index, threads):
@@ -152,7 +176,18 @@ def _thread_titles(index, threads):
 
 
 def collect_projects(
-    paths, sessions, index, aliases, windows, active, start, end, allowed, safe
+    paths,
+    sessions,
+    index,
+    aliases,
+    windows,
+    active,
+    start,
+    end,
+    allowed,
+    safe,
+    cache,
+    spans,
 ):
     folders = [Path(path).expanduser().resolve() for path in paths]
     names = {p.name for p in folders}
@@ -179,17 +214,42 @@ def collect_projects(
         )
     if index and not sessions:
         raise ValueError("--session-index requires --codex-sessions")
-    threads, skipped = _sessions(sessions, folders, start, end) if sessions else ({}, 0)
+    if sessions and "sessions" not in cache:
+        cache["sessions"] = _sessions(sessions, folders, start)
+    records, skipped = cache.get("sessions", ([], 0))
+    threads = {
+        ident: folder
+        for folder, ident, left, right in records
+        if right is None and start <= left < end
+    }
+    completed = defaultdict(list)
+    for folder, _, left, right in records:
+        if right and left < end and right > start:
+            completed[folder].append((max(start, left), min(end, right)))
     counts = Counter(threads.values())
     titles = _thread_titles(index, threads) if index else {}
     totals = _foreground(windows, active, start, end, markers, titles)
     rows = []
     for folder in folders:
+        commits = _commits(folder, start, end)
+        verified = [
+            (left, right)
+            for left, right in completed[folder]
+            if any(
+                left.timestamp() <= stamp < right.timestamp()
+                for stamp, _ in commits or []
+            )
+        ]
+        spans.extend(verified)
         rows.append(
             {
                 "project": folder.name,
                 "foreground_seconds": round(totals[folder.name], 3),
-                "commits": _commits(folder, start, end),
+                "commits": [sha for _, sha in commits] if commits is not None else None,
+                "completed_spans": len(completed[folder]) if sessions else None,
+                "corroborated_spans": len(verified)
+                if sessions and commits is not None
+                else None,
                 "progress_lines": _progress(folder, start.date().isoformat()),
                 "codex_sessions": counts.get(folder, 0) if sessions else None,
             }

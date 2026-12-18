@@ -7,6 +7,7 @@ import re
 import sys
 from collections import defaultdict
 
+from .analytics import activity_patterns, long_gaps, task_overlap
 from .intervals import afk_intervals, parse_time
 from .models import format_duration
 from .reports import summarize_period
@@ -131,15 +132,24 @@ def _points(rows, start, allowed, timeline, active):
     return sorted(points, key=lambda p: parse_time(p["timestamp"]))
 
 
-def build_review(args, start, end, zone):
-    config = _load(args.config, None)
+def build_review(args, start, end, zone, cache=None):
+    multiple = cache is not None
+    if cache is None:
+        cache = {}
+    if "config" not in cache:
+        cache["config"] = _load(args.config, None)
+    config = cache["config"].copy()
     aliases = config.pop("project_aliases", {})
     allowed = _policy(config)
     screen = _screen(_load(args.screen_time, "apps"), start.date(), allowed)
     evidence = _load(args.evidence, "events")
+    warnings = []
     try:
-        windows, afk = fetch_events(start, end)
+        windows, afk = fetch_events(
+            start, end, warnings=warnings, old_hosts=args.old_host
+        )
     except ActivityWatchUnavailable:
+        warnings.append("未取得本机监测数据，请检查服务和设备名称")
         windows, afk = [], []
     visible = [w for w in windows if allowed(w.get("data", {}))]
     summary = summarize_period(visible, afk, start, end, start.tzinfo, zone)
@@ -161,7 +171,10 @@ def build_review(args, start, end, zone):
             }
         )
         timeline[-1]["app"] = _safe(item["app"])
-    active = afk_intervals(afk, start, end)[0] if evidence or args.project else []
+    active, away = afk_intervals(afk, start, end)
+    patterns = activity_patterns(visible, active, start, end, _safe)
+    patterns["long_gaps"] = long_gaps(active, away, start, end)
+    spans = []
     points = _points(evidence, start, allowed, timeline, active)
     covered = bool(summary["coverage_seconds"])
     projects, skipped = [], 0
@@ -179,6 +192,8 @@ def build_review(args, start, end, zone):
             end,
             allowed,
             _safe,
+            cache,
+            spans,
         )
     has_records = any(
         row["commits"]
@@ -186,9 +201,10 @@ def build_review(args, start, end, zone):
         or any((row["progress_lines"] or {}).values())
         for row in projects
     )
-    if not covered and not screen and not points and not has_records:
+    if not multiple and not covered and not screen and not points and not has_records:
         raise ValueError(
-            "No coverage. Check ActivityWatch or supply dated Screen Time or evidence."
+            "No coverage. Check ActivityWatch or supply dated Screen Time or evidence. "
+            + " ".join(warnings)
         )
     differences = [
         {
@@ -215,10 +231,25 @@ def build_review(args, start, end, zone):
         if summary["untracked_seconds"]
         else "对照任务清单检查时间分配。",
         "从最近一项成果确定下一步，写下验收条件。"
-        if points
+        if points or has_records
         else "留一条带时间的成果摘要，方便明天核对。",
     ]
+    if patterns["blocks"]:
+        peak = max(patterns["blocks"], key=lambda block: block["switches"])
+        if peak["switches"] >= 10:
+            suggestions[1] = (
+                f"复查 {peak['start'][11:16]}–{peak['end'][11:16]} 的 {peak['switches']} 次切换，尝试把同类操作集中处理。"
+            )
+    ai = (
+        task_overlap(spans, active, away)
+        if args.codex_sessions and args.project
+        else None
+    )
     return {
+        "patterns": patterns,
+        "health_warnings": warnings,
+        "ai_overlap": ai,
+        "cutoff": end.isoformat(),
         "date": start.date().isoformat(),
         "timezone": zone,
         "utc_offset": start.strftime("%z"),
@@ -265,14 +296,51 @@ def render_review(data, fmt):
         lines.append(
             "无 ActivityWatch 覆盖，无法确认活跃时长。请检查本机服务和监测器。"
         )
-    lines += ["", "## 前台时间线", "区间内仅计活跃时间。置信度指分类把握。"]
-    for row in data["timeline"]:
+    if data["cutoff"][:10] == data["date"]:
+        lines.append("当日截止 " + data["cutoff"][11:19])
+    lines.extend("采集提示 · " + warning for warning in data["health_warnings"])
+    patterns = data["patterns"]
+    if data["available"]:
+        lines += [
+            "",
+            "## 应用切换",
+            f"观察到 {patterns['switches']} 次切换，{patterns['short_runs']} 个前台片段短于 30 秒。切换不等于低效。",
+        ]
+    if patterns["return_pairs"]:
+        pair = patterns["return_pairs"][0]
         lines.append(
-            f"- {row['start'][11:19]}–{row['end'][11:19]} · {row['app']} · "
-            f"{row['category']} ({row['confidence']}) · {duration(row['active_seconds'])}"
+            f"30 秒内切到另一个应用又返回共 {patterns['quick_returns']} 次，其中 {pair['from']} → {pair['via']} → {pair['from']} 有 {pair['count']} 次。短暂弹窗也可能触发。"
         )
-    if not data["timeline"]:
+    for app in patterns["apps"][:8]:
+        lines.append(
+            f"- {app['app']} · {app['segments']} 段 · 平均 {app['mean_seconds']} 秒"
+        )
+    if patterns["long_gaps"]:
+        lines.append("## 40 分钟以上的离开或缺口")
+        for gap in patterns["long_gaps"]:
+            label = "已记录离开" if gap["state"] == "away" else "未记录，原因待确认"
+            lines.append(f"- {gap['start'][11:19]}–{gap['end'][11:19]} · {label}")
+    ai = data["ai_overlap"]
+    if ai:
+        lines += ["", "## AI 任务与设备状态"]
+        if ai["tasks"]:
+            lines.append(
+                f"{ai['tasks']} 个有同项目提交佐证的任务窗口去重后 {duration(ai['span_seconds'])}，其中电脑活跃 {duration(ai['concurrent_seconds'])}，离开 {duration(ai['away_seconds'])}，无覆盖 {duration(ai['unknown_seconds'])}。窗口可能含等待，不计为新增工时。"
+            )
+        else:
+            lines.append("缺少完成任务和同期同项目提交的双重证据，无法估计后台活动。")
+    lines += ["", "## 前台时间线", "按真实区间汇总，每段最多 30 分钟，列出前三个应用。"]
+    for row in patterns["blocks"]:
+        lines.append(
+            f"- {row['start'][11:19]}–{row['end'][11:19]} · {'、'.join(row['top_apps'])} · {duration(row['active_seconds'])} · 切换 {row['switches']} 次"
+        )
+    if not patterns["blocks"]:
         lines.append("无可显示的前台区间。")
+    elif patterns["unresolved_seconds"]:
+        lines.append(
+            "冲突、隐藏或缺少前台记录的活跃时间 "
+            + duration(patterns["unresolved_seconds"])
+        )
     if data["screen_time"]:
         lines += [
             "",

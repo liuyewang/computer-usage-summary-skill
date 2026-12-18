@@ -33,6 +33,18 @@ def build_parser():
     group.add_argument(
         "--start", help="Inclusive local start date in YYYY-MM-DD format"
     )
+    group.add_argument("--period", choices=["week", "last-week", "month", "last-month"])
+    parser.add_argument(
+        "--history",
+        action="store_true",
+        help="Include project origin in a review range",
+    )
+    parser.add_argument(
+        "--old-host",
+        action="append",
+        default=[],
+        help="Previous hostname of this device",
+    )
     parser.add_argument("--end", help="Inclusive local end date; required with --start")
     parser.add_argument(
         "--timezone",
@@ -68,7 +80,7 @@ def build_parser():
         "--output", help="Optional UTF-8 file path; otherwise write to standard output"
     )
     parser.add_argument(
-        "--review", action="store_true", help="Private single-day review"
+        "--review", action="store_true", help="Local daily or calendar review"
     )
     parser.add_argument("--screen-time", help="Daily app totals in JSON or CSV")
     parser.add_argument(
@@ -131,23 +143,49 @@ def main(argv=None, *, on_report=None):
         end_day + dt.timedelta(days=1), dt.time.min, timezone
     )
     if args.review:
+        from .periods import calendar_range, period_report, render_period
         from .review import build_review, render_review
 
         if (
-            args.start
-            or args.end
-            or args.table != "report"
+            args.table != "report"
             or args.format not in ("json", "markdown")
+            or (args.end and not args.start)
         ):
-            parser.error("--review requires a single date and Markdown or JSON report")
+            parser.error(
+                "--review needs a Markdown or JSON report and a valid date or range"
+            )
         try:
-            report = build_review(args, local_start, local_end, timezone_name)
-            _write_result(render_review(report, args.format), args.output)
+            now = dt.datetime.now(timezone)
+            if args.period:
+                first, last = calendar_range(args.period, now.date())
+                local_start = dt.datetime.combine(first, dt.time.min, timezone)
+                local_end = dt.datetime.combine(
+                    last + dt.timedelta(days=1), dt.time.min, timezone
+                )
+            if local_start >= now or local_end.date() > now.date() + dt.timedelta(
+                days=1
+            ):
+                raise ValueError("Cannot review future days")
+            local_end = min(local_end, now)
+            if args.start or args.period:
+                report = period_report(args, local_start, local_end, timezone_name)
+                result = render_period(report, args.format)
+            else:
+                if args.history:
+                    raise ValueError("--history needs --start/--end or --period")
+                result = render_review(
+                    build_review(args, local_start, local_end, timezone_name),
+                    args.format,
+                )
+            _write_result(result, args.output)
         except (ValueError, TypeError, OSError, OverflowError) as error:
             parser.error(str(error))
         return 0
     if (
         args.project
+        or args.history
+        or args.period
+        or args.old_host
         or args.codex_sessions
         or args.session_index
         or any(

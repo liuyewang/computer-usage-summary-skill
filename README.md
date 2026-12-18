@@ -59,6 +59,13 @@ python3 skills/computer-usage-summary/scripts/activitywatch_summary.py --review 
 Optional local inputs include Screen Time totals, timestamped output summaries
 and app/domain exclusions. See the [review input formats](skills/computer-usage-summary/SKILL.md).
 Imported totals stay separate from ActivityWatch time. Output evidence adds no duration.
+Daily reviews summarize switches, quick returns, active time blocks, long
+gaps and local watcher health. Try `--review --period week` or
+`--review --period last-month` for calendar summaries. Add `--history`
+and a project to a date range to compare first observed activity with
+repository and progress evidence. Completed Codex spans corroborated by
+concurrent commits are reported separately from personal active time.
+
 For project estimates add `--project /path/to/Alpha` for each approved folder.
 This reads local HEAD commit IDs and dated progress headings. Codex session
 counts and exact thread-title matching require separate flags documented in

@@ -156,11 +156,14 @@ def history(args, start, end, zone):
     }
     if args.format == "json":
         return json.dumps(data, ensure_ascii=False, indent=2)
+    def short(stamp):
+        return stamp[:16].replace("T", " ") if stamp else "未匹配"
+
     return (
         "\n".join(
             [
-                f"窗口记录范围 {data['earliest_window'] or '未知'} 至 {end.isoformat()}",
-                f"首次出现 {data['first_seen'] or '未匹配'}，首次活跃 {first or '未匹配'}",
+                f"窗口记录范围 {short(data['earliest_window'])} 至 {short(end.isoformat())}",
+                f"首次出现 {short(data['first_seen'])}，首次活跃 {short(first)}",
                 f"首次单日累计达到 5 分钟 {data['first_5min_day'] or '未达到'}，共 {len(days)} 天，{sum(days.values()) / 60:.1f} 分钟。"
                 if covered
                 else "记录覆盖不足，无法估计匹配时长。",

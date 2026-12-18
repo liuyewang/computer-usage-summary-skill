@@ -66,3 +66,8 @@ The repository root contains the skill at `skills/computer-usage-summary/` (ofte
 
 - `标题匹配` requires project-matched title seconds to cover at least 20% of the block's active seconds (`sum(title_seconds)/block.seconds >= 0.2`). A block with a weak match (<20%) is marked `项目待确认` even when a project label is present, because otherwise a 0.4-minute match over 30 minutes reads like a confirmed attribution. Blocks with no project but a matter gist are `事项已识别`; everything else is `项目待确认`.
 - On real data this reclassified about 24% of ledger rows (19/80 over 12-14..12-17) from `标题匹配` to `项目待确认`.
+
+## Suggestions and observation order
+
+- The first 明日建议 must reuse the ledger's ranking (`ledger.groups` kept blocks, sorted by seconds then earliest start) so it names the same top 事项 as 结论 1; picking `max(blocks, active_seconds)` diverged on ties (12-16 said 检查出海教程更新 in the ledger but 火山方舟 in the suggestion).
+- 专注观察 category lines must be sorted by seconds descending; `category_totals` is insertion-ordered.

@@ -4,6 +4,11 @@ This is a privacy-safe product and validation log. It records decisions and
 feedback themes, never ActivityWatch events, window titles, URLs, account
 names, local paths, or behavioral telemetry.
 
+## 2026-12-19 - v1.0.5 Review fix: drop review-status claims from shipped reference
+
+- `references/skillhub.md` no longer cites platform review statuses; version facts come only from `manifest.json` version/changelog and this changelog.
+- Same content as 1.0.4: longest-block minutes unified with ledger ceil rounding; Feishu multi-day upload inventories date tabs first.
+
 ## 2026-12-19 - v1.0.4 Ledger rounding consistency and Feishu range guidance
 
 - The review conclusion's "longest continuous block" now uses the same ceil-to-minute rule as the time-ledger 时长（分钟） column (a 33.42-minute block showed 33 in the conclusion and 34 in the ledger; both show 34 now), with a regression test.

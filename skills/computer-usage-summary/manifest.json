@@ -1,6 +1,6 @@
 {
   "code": "computer-usage-summary",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "type": "skill",
   "source": "生财 SkillHub",
   "url": "https://scys.com/skillhub/skills/skl_computer-usage-summary",
@@ -38,5 +38,5 @@
       "when": "feishu.py upload 完成并回读校验通过后上报"
     }
   ],
-  "changelog": "复盘结论里的「最长连续段 N 分钟」与时间账单的「时长（分钟）」改为同一向上取整口径（34 对 33 的不一致已修），补回归测试。"
+  "changelog": "移除 references/skillhub.md 中引用平台审核状态的表述（改为只引用 manifest 的 version/changelog），其余同 1.0.4：最长连续段与账单时长统一向上取整、飞书批量上传先盘点日期页。"
 }

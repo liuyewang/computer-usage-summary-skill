@@ -11,8 +11,8 @@ from collections import Counter
 from .intervals import clip_event, overlap
 from .models import normalize_title
 
-MAX_MATTER = 20
-MAX_TOPIC = 12
+MAX_MATTER = 30
+MAX_TOPIC = 30
 GENERIC = {
     "",
     "(untitled)",

@@ -17,7 +17,7 @@ HEADERS = [
     "活跃（分钟）",
     "切换次数",
     "匹配项目",
-    "活动类型",
+    "应用",
     "数据来源",
     "备注",
 ]
@@ -103,6 +103,7 @@ def groups(report):
                 "projects": [],
                 "types": Counter(),
                 "title_seconds": Counter(),
+                "app_seconds": Counter(),
                 "matter": "",
                 "matter_seconds": 0.0,
                 "topic": "",
@@ -117,6 +118,15 @@ def groups(report):
             group["matter"], group["matter_seconds"] = matter, matter_seconds
         if topic and topic_seconds > group["topic_seconds"]:
             group["topic"], group["topic_seconds"] = topic, topic_seconds
+        app_seconds = block.get("app_seconds")
+        if app_seconds is None and block.get("top_apps"):
+            app_seconds = {block["top_apps"][0]: seconds}
+        for name, matched in (app_seconds or {}).items():
+            duration(matched)
+            try:
+                group["app_seconds"][label(name)] += matched
+            except ValueError:
+                continue
         for name, matched in block.get("title_seconds", {}).items():
             duration(matched)
             group["title_seconds"][label(name)] += matched
@@ -161,6 +171,12 @@ def rows_for(report):
 
     def kind_of(block):
         return block["types"].most_common(1)[0][0]
+
+    def top_app(block):
+        apps = block.get("app_seconds") or {}
+        if not apps:
+            return ""
+        return sorted(apps.items(), key=lambda item: (-item[1], item[0]))[0][0]
 
     def _topic(block):
         topic = block.get("topic") or ""
@@ -242,7 +258,7 @@ def rows_for(report):
             f"{block['seconds'] / 60:.2f}",
             str(block["switches"]),
             names,
-            kind,
+            top_app(block),
             "ActivityWatch",
             (
                 f"含约 {span - block['seconds'] / 60:.0f} 分钟间歇"

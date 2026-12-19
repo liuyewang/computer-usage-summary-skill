@@ -7,15 +7,16 @@ English | [简体中文](README.zh-CN.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0f766e.svg)](LICENSE)
 [![Local first](https://img.shields.io/badge/privacy-local--first-0f766e.svg)](PRIVACY.md)
 
-**See where your time went — without sending it anywhere.**
+**See where your time went — processed entirely on your machine.**
 
 A privacy-first agent skill (Codex, Claude Code, or any Agent Skills client) that
 turns local [ActivityWatch](https://activitywatch.net/) data into an 11-column
 daily time ledger, weekly and monthly reviews, project time attribution, and an
-optional Feishu sheet export. Everything is processed on your machine. There is
-no telemetry; the only network calls are the local ActivityWatch API
+optional Feishu sheet export. Analysis and output happen on your machine:
+nothing is uploaded to any server, there is no telemetry and no third-party
+request. The only network calls are the local ActivityWatch API
 (`127.0.0.1:5600`) and, if you enable it yourself, lark-cli writing the Feishu
-sheet you confirm.
+sheet you previewed and confirmed.
 
 ## What you get
 
@@ -23,8 +24,10 @@ sheet you confirm.
   effective on-duty span with active share, longest continuous block, long-break
   tips, next-day priority — each conclusion backed by numbers.
 - **11-column time ledger**: time span, local rule-based gist of the window title
-  (≤20 chars, opt-in), duration, basis, evidence, active minutes, switches,
-  matched projects, activity type, source, notes. Browser rows use a ≤12-character
+  (cleaned to ≤30 characters; non-browser rows use it when `matter_summary` is
+  opted in), duration, basis, evidence, active minutes, switches,
+  matched projects, application (dominant foreground app per row), source,
+  notes. Browser rows use a ≤30-character
   topic from the page title as 事项 (private `browser_topics` phrase mappings win
   over mechanical shortening); when the topic names one project the row shows
   `标题匹配`, fills matched projects and counts toward attribution, otherwise
@@ -131,10 +134,14 @@ files.
 
 ## Privacy
 
-Read [PRIVACY.md](PRIVACY.md). In short: activity data stays local; the package
-contains no telemetry or third-party upload script; the optional Feishu export
-is off by default and runs only through your own lark-cli login after you
-confirm each preview.
+Read [PRIVACY.md](PRIVACY.md). In short: analysis and output happen on your
+machine — nothing is uploaded to any server, with no telemetry and no
+third-party request; the only network calls are the local `127.0.0.1`
+ActivityWatch API and, after you enable it, lark-cli writing the Feishu sheet
+you previewed and confirmed. The sheet contains the cleaned title summary (≤30
+characters), dominant app name, and derived activity and project labels; titles
+with URLs, tokens or login words display as `[已隐藏]`; raw window titles and
+full URLs are never exported verbatim.
 
 ## Limitations
 

@@ -33,7 +33,9 @@
       <p class="lede">
         An agent skill (Codex, Claude Code, any Agent Skills client) that turns local
         ActivityWatch data into an 11-column daily time ledger, weekly and monthly
-        reviews, project attribution, and an optional Feishu sheet export. No telemetry.
+        reviews, project attribution, and an optional Feishu sheet export. Analysis
+        and output happen on your machine: nothing is uploaded to any server, with
+        no telemetry and no third-party request.
       </p>
       <div class="links">
         <a href="https://github.com/liuyewang/computer-usage-summary-skill">GitHub</a>
@@ -44,11 +46,21 @@
       <h2>What you get</h2>
       <ul>
         <li>Daily review: main time investment, effective on-duty span, active share, longest block, long-break tips, next-day priority — each with numbers.</li>
-        <li>11-column time ledger with a local rule-based gist of the window title (opt-in, ≤20 chars).</li>
+        <li>11-column time ledger with a local rule-based gist of the window title (cleaned to ≤30 characters; opt-in for non-browser rows).</li>
         <li>Project attribution from your own keyword list; matched and unmatched minutes always shown together.</li>
         <li>Onboarding and self-check: <code>--welcome</code>, <code>--doctor</code>, and macOS Screen Time <code>--trial</code>.</li>
         <li>Optional Feishu daily sheet: off by default, user-enabled, preview + confirm + read-back on every write.</li>
       </ul>
+
+      <h2>Privacy</h2>
+      <p>
+        The only network calls are the local 127.0.0.1 ActivityWatch API and, only
+        after you enable it, lark-cli writing the Feishu sheet you previewed and
+        confirmed. The sheet contains the cleaned title summary (≤30 characters),
+        dominant app name, and derived activity and project labels; titles with
+        URLs, tokens or login words display as [已隐藏]; raw window titles and full
+        URLs are never exported verbatim.
+      </p>
 
       <h2>Quick start</h2>
       <pre><code>cd skills/computer-usage-summary
@@ -59,7 +71,7 @@ python3 scripts/activitywatch_summary.py --review --period week</code></pre>
       <h2>中文简介</h2>
       <p>
         电脑使用复盘：把本机 ActivityWatch 记录整理成 11 列日时间账单、周报/月报、项目归因，以及可选的飞书表格导出。
-        默认只在本机处理，没有遥测；飞书导出由你本人开启，每次写入都要预览确认。安装与用法见
+        分析与输出都在本机完成，不上传任何服务器、无遥测、无第三方请求；唯一的联网是本机 127.0.0.1 的 ActivityWatch API，以及你本人开启后 lark-cli 写入你预览确认的飞书表；表内包含清洗后的标题摘要（≤30 字）、主应用名、派生活动标签与项目标签；含网址/令牌/登录等敏感词的标题显示为 [已隐藏]；原始窗口标题与完整 URL 不原样导出。安装与用法见
         <a href="https://github.com/liuyewang/computer-usage-summary-skill/blob/main/README.zh-CN.md">中文 README</a>
         或 <a href="https://scys.com/skillhub/skills/skl_computer-usage-summary">生财 SkillHub</a>。
       </p>

@@ -55,7 +55,8 @@ class FeishuTests(unittest.TestCase):
                         "start": "2025-02-03T10:00:00+08:00",
                         "end": "2025-02-03T10:01:00+08:00",
                         "active_seconds": 60,
-                        "top_apps": ["PRIVATE"],
+                        "app_seconds": {"Code": 60},
+                        "top_apps": ["Code"],
                     }
                 ],
             },
@@ -115,6 +116,8 @@ class FeishuTests(unittest.TestCase):
         self.assertNotIn("ignored", str(cmd))
         payload = json.loads(cmd.kwargs["input"])["sheets"][0]
         self.assertFalse(payload["allow_overwrite"])
+        self.assertEqual(payload["columns"][8], "应用")
+        self.assertEqual(len(payload["columns"]), 11)
         self.assertEqual(payload["data"], draft["preview"])
 
     def test_changed_report_or_destination(self):
@@ -181,7 +184,12 @@ class FeishuTests(unittest.TestCase):
         self.report["patterns"]["blocks"] = [block(0, 2), block(2, 10), block(30, 31)]
         blocks = self.report["patterns"]["blocks"]
         blocks[0]["category"] = "communication"
-        blocks[1].update(category="development", title_seconds={"Alpha": 20})
+        blocks[0]["app_seconds"] = {"Feishu": 120}
+        blocks[1].update(
+            category="development",
+            title_seconds={"Alpha": 20},
+            app_seconds={"Code": 480},
+        )
         self.report["title_projects"] = [
             {"project": "Alpha", "foreground_seconds": 660}
         ]
@@ -190,8 +198,9 @@ class FeishuTests(unittest.TestCase):
         self.assertNotIn("PRIVATE", str(rows))
         self.assertIn("Alpha 11.0", str(rows))
         self.assertEqual(
-            next(r[8] for r in rows if r[9] == "ActivityWatch"), "开发工具"
+            next(r[8] for r in rows if r[9] == "ActivityWatch"), "Code"
         )
+        self.assertNotIn("活动类型", str(rows))
         self.assertEqual([r[2] for r in rows if r[9] == "ActivityWatch"], ["10"])
         weak = [r for r in rows if r[9] == "ActivityWatch"][0]
         self.assertEqual(weak[3], "项目待确认")

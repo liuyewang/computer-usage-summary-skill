@@ -11,7 +11,10 @@
 - Optional project evidence via `--project-root` / `--project` (Git commits and
   progress headings only; never time from commit spacing).
 - No telemetry; network access is limited to the local ActivityWatch API and,
-  when the user enables it, lark-cli writing the user's own Feishu sheet.
+  when the user enables it, lark-cli writing the user's own Feishu sheet. The
+  sheet contains the cleaned title summary (≤30 characters), dominant app name,
+  and derived activity and project labels; raw window titles and full URLs are
+  never exported verbatim.
 
 ## Next
 
@@ -21,7 +24,8 @@
 - English-first setup walkthroughs for Windows and Linux with pinned
   ActivityWatch installs (macOS is verified today; other systems are best-effort).
 - More rule-based `matter` gist patterns and per-project attribution suggestions
-  from unmatched minutes (still local, never sending titles anywhere).
+  from unmatched minutes (still local; only the cleaned ≤30-character summary
+  may go to a sheet the user previewed and confirmed).
 
 ## Not planned
 

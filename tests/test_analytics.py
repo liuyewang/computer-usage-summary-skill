@@ -69,6 +69,7 @@ class AnalyticsTests(unittest.TestCase):
         self.assertEqual(result["switches"], 2)
         self.assertEqual(result["apps"][0]["segments"], 2)
         self.assertEqual(result["apps"][0]["mean_seconds"], 9)
+        self.assertEqual(result["blocks"][0]["app_seconds"], {"A": 13, "B": 10})
 
     def test_overlap_is_unresolved(self):
         result = self.patterns([event(0, 30, app="A")] * 2 + [event(10, 10, app="B")])

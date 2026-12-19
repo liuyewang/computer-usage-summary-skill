@@ -415,6 +415,87 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(matter.gist("RubricKit|教师实用图文与映稿视频对接 - ChatGPT", safe), "教师实用图文与映稿视频对接")
         self.assertEqual(matter.gist("(3 封私信 3 条消息) 回复", safe), "")
 
+    def test_matter_limit_is_thirty_chars_and_keeps_sensitive_filters(self):
+        from summary_core import matter, review
+
+        safe = lambda value: value
+        # 13-char Chinese phrase is no longer cut at 12 characters.
+        self.assertEqual(
+            matter.browser_topic("RubricKit｜教师实用图文与映稿视频对接", safe, []),
+            "教师实用图文与映稿视频对接",
+        )
+        self.assertEqual(
+            matter.browser_topic("示例标题一二三四五六七八九十十一十二", safe, []),
+            "示例标题一二三四五六七八九十十一十二",
+        )
+        # Truncation only happens above 30 characters; English keeps word boundaries.
+        long_cn = "一二三四五六七八九十" * 4
+        got = matter.browser_topic(long_cn, safe, [])
+        self.assertEqual(got, long_cn[:30])
+        self.assertEqual(len(got), 30)
+        self.assertEqual(matter.gist(long_cn, safe), long_cn[:30])
+        long_en = "DeploymentPlanner architecture with lots of extra words here"
+        got_en = matter.browser_topic(long_en, safe, [])
+        self.assertLessEqual(len(got_en), 30)
+        self.assertTrue(long_en.startswith(got_en), got_en)
+        self.assertEqual(long_en[len(got_en)], " ", got_en)
+        # Sensitive-word filters stay active after the limit change.
+        self.assertEqual(matter.gist("Alpha|https://example.test/x", review._safe), "")
+        self.assertEqual(matter.gist("Alpha|Bearer secret token", review._safe), "")
+        self.assertEqual(matter.gist("Alpha|登录后台 密码", review._safe), "")
+        self.assertEqual(matter.gist("Alpha|password reset", review._safe), "")
+        self.assertEqual(
+            matter.browser_topic("登录页 · 示例", review._safe, []), ""
+        )
+        self.assertEqual(matter.browser_topic("新标签页", review._safe, []), "")
+        self.assertTrue(matter.is_fragment("powered"))
+
+    def test_ledger_app_column_uses_highest_cumulative_app_seconds(self):
+        from summary_core import ledger
+
+        report = {
+            "date": "2026-01-02",
+            "cutoff": "2026-01-02T10:00:00+08:00",
+            "available": True,
+            "patterns": {
+                "switches": 1,
+                "quick_returns": 0,
+                "long_gaps": [],
+                "blocks": [
+                    {
+                        "start": "2026-01-02T09:50:00+08:00",
+                        "end": "2026-01-02T09:55:00+08:00",
+                        "active_seconds": 300,
+                        "switches": 1,
+                        "category": "development",
+                        "projects": [],
+                        "title_seconds": {},
+                        "app_seconds": {"AlphaApp": 200, "BetaApp": 100},
+                    },
+                    {
+                        "start": "2026-01-02T09:55:00+08:00",
+                        "end": "2026-01-02T10:00:00+08:00",
+                        "active_seconds": 300,
+                        "switches": 0,
+                        "category": "development",
+                        "projects": [],
+                        "title_seconds": {},
+                        "app_seconds": {"AlphaApp": 120, "BetaApp": 180},
+                    },
+                ],
+            },
+            "active_seconds": 600,
+            "afk_seconds": 0,
+            "untracked_seconds": 0,
+            "title_projects": [],
+        }
+        rows = ledger.rows_for(report)
+        self.assertEqual(rows[2][8], "应用")
+        self.assertNotIn("活动类型", str(rows))
+        row = next(r for r in rows if r[9] == "ActivityWatch" and "–" in str(r[0]))
+        # Merged blocks: AlphaApp 320s vs BetaApp 280s, though block 2's top is BetaApp.
+        self.assertEqual(row[8], "AlphaApp")
+
     def test_browser_topic_mechanical_mapping_and_fallback(self):
         from summary_core import matter
 
@@ -438,8 +519,9 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(
             matter.browser_topic("示例_子页_说明 Figma", safe, topics), "说明 Figma"
         )
-        self.assertLessEqual(
-            len(matter.browser_topic("部署流程与发布窗口说明加长标题", safe, [])), 12
+        self.assertEqual(
+            matter.browser_topic("部署流程与发布说明加长标题测试", safe, []),
+            "部署流程与发布说明加长标题测试",
         )
         word = matter.browser_topic("DeploymentPlanner architecture", safe, [])
         self.assertTrue(word.startswith("DeploymentPlanner"), word)
@@ -455,7 +537,7 @@ class ReviewTests(unittest.TestCase):
             matter.browser_topic(
                 "DemoBrand - AI-powered grading and feedback assistant", safe, []
             ),
-            "DemoBrand",
+            "AI-powered grading and",
         )
         # All-filler title falls back to the whole string, not a split fragment.
         self.assertEqual(
@@ -555,12 +637,13 @@ class ReviewTests(unittest.TestCase):
         )
         self.assertEqual(result["title_projects"][0]["foreground_seconds"], 600)
         rows = result["ledger"]
-        browsing = next(r for r in rows if r[8] == "网页浏览")
+        self.assertEqual(rows[2][8], "应用")
+        browsing = next(r for r in rows if r[8] == "ego lite")
         self.assertEqual(browsing[3], "标题匹配")
         self.assertEqual(browsing[1], "示例站点")
         self.assertEqual(browsing[7], "Alpha")
         self.assertEqual(browsing[4], "前台活跃 00:05:00")
-        other = next(r for r in rows if r[8] == "开发工具")
+        other = next(r for r in rows if r[8] == "Code")
         self.assertEqual(other[3], "标题匹配")
         self.assertIn("Alpha", other[7])
         scope = next(r for r in rows if r[0] == "归因范围")[1]
@@ -580,7 +663,7 @@ class ReviewTests(unittest.TestCase):
                 "topics.json",
             ),
         )
-        row = next(r for r in mapped["ledger"] if r[8] == "网页浏览")
+        row = next(r for r in mapped["ledger"] if r[8] == "ego lite")
         self.assertEqual(row[1], "重排主题")
         self.assertEqual(row[3], "事项已识别")
         self.assertEqual(row[7], "")
@@ -625,7 +708,11 @@ class ReviewTests(unittest.TestCase):
                 }
             ),
         )
-        rows = [r for r in result["ledger"] if r[8] == "网页浏览"]
+        rows = [
+            r
+            for r in result["ledger"]
+            if r[9] == "ActivityWatch" and "–" in str(r[0])
+        ]
         by_item = {r[1]: r for r in rows}
         self.assertEqual(by_item["无关页面"][3], "事项已识别")
         self.assertEqual(by_item["无关页面"][7], "")
@@ -668,7 +755,12 @@ class ReviewTests(unittest.TestCase):
             [dict(self.event(status="not-afk"), duration=300)],
         )
         data = self.run_review("--config", self.file({"browser_topics": []}))
-        row = next(r for r in data["ledger"] if r[8] == "网页浏览")
+        row = next(
+            r
+            for r in data["ledger"]
+            if r[9] == "ActivityWatch" and "–" in str(r[0])
+        )
+        self.assertEqual(row[8], "ego lite")
         self.assertEqual(row[1], "网页浏览")
         self.assertEqual(row[3], "—")
         with (

@@ -1,14 +1,20 @@
 # Privacy
 
-This skill reads ActivityWatch only through its loopback API at
-`127.0.0.1:5600`. Reports stay local to the current conversation. Saving a file
+All analysis and output happen on this machine. Nothing is uploaded to any
+server; there is no telemetry and no third-party request. The only network
+calls are the local ActivityWatch API at `127.0.0.1:5600` and, only after you
+enable it yourself, lark-cli writing the Feishu sheet you previewed and
+confirmed. Reports stay local to the current conversation. Saving a file
 requires an explicit export request; this does not authorize uploading,
 syncing, or sharing that file, which require separate explicit permission.
 
-The default report includes sanitized window titles after removing URLs and
-truncating long text. Titles can still contain sensitive context. Use the
-`apps` or `daily` table when titles are unnecessary, and review timeline or
-browser-page output before sharing it.
+分析与输出都在本机完成，不上传任何服务器、无遥测、无第三方请求；唯一的联网是本机 127.0.0.1 的 ActivityWatch API，以及你本人开启后 lark-cli 写入你预览确认的飞书表；表内包含清洗后的标题摘要（≤30 字）、主应用名、派生活动标签与项目标签；含网址/令牌/登录等敏感词的标题显示为 [已隐藏]；原始窗口标题与完整 URL 不原样导出。
+
+The default report includes cleaned window-title summaries (≤30 characters)
+after removing URLs, redacting sensitive words and truncating long text.
+Titles can still contain sensitive context. Use the `apps` or `daily` table
+when titles are unnecessary, and review timeline or browser-page output before
+sharing it.
 
 The skill does not install browser extensions, enable `aw-sync`, parse private
 Screen Time databases, or infer historical usage from process uptime or macOS
@@ -30,9 +36,13 @@ Only after the user grants Full Disk Access and explicitly runs `--trial`, the s
 
 Saving a file grants no upload permission. The separate Feishu export
 requires interactive user opt-in plus approval of each preview. Only the
-daily date, cutoff, time blocks, totals, switch counts, activity categories,
-configured project labels, matched minutes and derived review tips go to
-the selected workbook. Raw window titles and URLs are excluded; when the private config sets `matter_summary`, the 事项 column carries a locally derived ≤20-character gist (hidden, URL-like and generic titles dropped). Readers of that workbook can see these
-values. Preview requests sheet metadata. Disable stops this extension on
-the local account without deleting remote sheets or revoking CLI access.
+daily date, cutoff, time blocks, each row's cleaned title summary (≤30
+characters), dominant foreground app name, totals, switch counts, derived
+activity and project labels, matched minutes and derived review tips go to the
+selected workbook. Titles containing URLs, tokens, login prompts, passwords or
+other sensitive words display as [已隐藏] (URL-like titles as [URL omitted]);
+raw window titles and full URLs are never exported verbatim. Readers of that
+workbook can see these values. Preview requests sheet metadata. Disable stops
+this extension on the local account without deleting remote sheets or revoking
+CLI access.
 See the [controls and data scope](skills/computer-usage-summary/references/feishu.md).

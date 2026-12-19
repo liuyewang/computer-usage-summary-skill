@@ -10,6 +10,14 @@ does not authorize writing to a sheet. Readers of an existing workbook will see
 new date tabs. Turning the extension off does not delete tabs already written
 or revoke previously granted Feishu permissions.
 
+Analysis and output happen on your machine: nothing is uploaded to any server,
+there is no telemetry and no third-party request. The only network calls are
+the local 127.0.0.1 ActivityWatch API and, only after you enable it, lark-cli
+writing the Feishu sheet you previewed and confirmed. The sheet contains the
+cleaned title summary (≤30 characters), dominant app name, and derived
+activity and project labels; titles with URLs, tokens or login words display as
+[已隐藏]; raw window titles and full URLs are never exported verbatim.
+
 ## Prerequisite: lark-cli (external CLI)
 
 Feishu export reuses the locally logged-in lark-cli (Feishu's official open-source
@@ -64,13 +72,17 @@ Chinese or ISO date tab names from existing tabs; `cn` or `iso` can be forced.
    already authorized private snapshot may be reused via input redirection.
 2. `python3 scripts/feishu.py preview` reads workbook metadata without writing.
    Show the user the target, the tab and the full preview: an 11-column rich
-   table with date, time ledger, activity type, configured project labels and
-   matched minutes, daily stats, three evidence-backed conclusions, long-gap
-   tips and next-day plan. Project labels may be sensitive: flag them and get
-   fresh confirmation each time. It never sends raw window titles, URLs, app
-   names, sessions, commit content or imported free text; only when the private
-   config enables `matter_summary` may the 事项 column contain a locally derived
-   ≤20-character gist, which the preview must show for confirmation.
+   table with date, time ledger, each row's dominant foreground app,
+   configured project labels and matched minutes, daily stats, three
+   evidence-backed conclusions, long-gap tips and next-day plan. Project labels
+   and app names may be sensitive: flag them and get fresh confirmation each
+   time. Each time row writes its dominant foreground app name, and the sheet
+   contains the cleaned title summary (≤30 characters), dominant app name, and
+   derived activity and project labels; titles with URLs, tokens, login prompts
+   or other sensitive words display as [已隐藏]; raw window titles and full URLs
+   are never exported verbatim. Sessions, commit content and imported free text
+   never go to the sheet. The preview must show the full 事项 column for
+   confirmation.
 3. Wait for explicit confirmation of this preview, then pass the returned confirm
    value to `python3 scripts/feishu.py upload --confirm VALUE`. The token binds
    content and target; it is not user consent. Re-preview when content changes,
@@ -164,6 +176,8 @@ Feishu is off by default. Only the user may enable it interactively. Never treat
 
 默认关闭。普通日报、周报、月报和项目追溯都不调用飞书。飞书对话里的“总结今日”只要求回复，不代表同意写表。使用现有工作簿的读者会看到新表页。关闭扩展不会删除已写入的表页或撤销飞书账号的原有权限。
 
+分析与输出都在本机完成，不上传任何服务器、无遥测、无第三方请求；唯一的联网是本机 127.0.0.1 的 ActivityWatch API，以及你本人开启后 lark-cli 写入你预览确认的飞书表；表内包含清洗后的标题摘要（≤30 字）、主应用名、派生活动标签与项目标签；含网址/令牌/登录等敏感词的标题显示为 [已隐藏]；原始窗口标题与完整 URL 不原样导出。
+
 ## 准备：lark-cli（外部 CLI）
 
 飞书写表复用本机已登录的 lark-cli（飞书官方开源 CLI，仓库 https://github.com/larksuite/cli）。扩展默认关闭，不用飞书时不需要它。
@@ -196,7 +210,7 @@ python3 scripts/feishu.py disable
 ## 每次写入单独确认
 
 1. 用户明确提出上传某天的日报后，核对日期、账号、工作簿和可见范围。只接受本 Skill 的单日 `--review --format json`。使用同一份内存快照分别通过 stdin 传给下方两条命令。只有用户明确要求保存时才落盘。已有经授权的私人快照可以通过输入重定向使用。
-2. `python3 scripts/feishu.py preview` 读取工作簿元数据，不写入。向用户展示目标、表页和完整预览。内容为 11 列富表，包含日期、时间账单、活动类型、配置的项目标签与匹配分钟、当日统计、三条带证据结论、低效提示和次日计划。项目标签可能敏感，须明确提示并逐次确认。不发送原始窗口标题、网址、应用名、会话、提交内容和导入的自由文本；仅在用户私人配置开启 `matter_summary` 时，事项列可含本地提炼的 ≤20 字短摘要，预览须一并确认。
+2. `python3 scripts/feishu.py preview` 读取工作簿元数据，不写入。向用户展示目标、表页和完整预览。内容为 11 列富表，包含日期、时间账单、应用（每行前台秒数最高的主应用）、配置的项目标签与匹配分钟、当日统计、三条带证据结论、低效提示和次日计划。项目标签与应用名可能敏感，须明确提示并逐次确认。主应用名会写入工作表；表内包含清洗后的标题摘要（≤30 字）、主应用名、派生活动标签与项目标签；含网址/令牌/登录等敏感词的标题显示为 [已隐藏]；原始窗口标题与完整 URL 不原样导出；会话、提交内容和导入的自由文本不上表。事项列须在预览中完整展示并一并确认。
 3. 等用户明确确认这一次预览，再将返回的 confirm 值传给 `python3 scripts/feishu.py upload --confirm VALUE`。确认值校验内容和目标，不能代替用户同意。内容变化、关闭后重新开启或目标变化时重新预览。不要后台定时上传。
 4. 只新增当天表页，不覆盖、不追加、不删除。已有同日期页时停止。成功以同一身份逐行回读一致为准。部分成功、超时或读回失败时先核对实际工作簿，不自动重试。跨日补录按天分别确认。
 5. 重写已有日期页只能由用户在明确选项里选定后走外层：先用 `lark-cli --profile PROFILE --as user sheets +sheet-delete --url URL --sheet-name '12月5' --dry-run` 核对目标，再带 `--yes` 删除并用 `+workbook-info` 确认该页已不存在，然后按第 2–3 步重新 preview → 确认 → upload；`feishu.py` 本身永远不删、不覆盖。

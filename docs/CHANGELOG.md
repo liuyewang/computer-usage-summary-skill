@@ -4,6 +4,19 @@ This is a privacy-safe product and validation log. It records decisions and
 feedback themes, never ActivityWatch events, window titles, URLs, account
 names, local paths, or behavioral telemetry.
 
+## 2026-12-20 - v1.4.0 Matter limit raised to 30 chars and privacy wording rewritten
+
+- 事项 limits raised: browser topic `MAX_TOPIC` 12 → 30 and matter gist `MAX_MATTER` 20 → 30. Chinese phrases are no longer cut mid-phrase at 12 characters; truncation only happens above 30 characters, and English still breaks at word boundaries. Whitelist, generic-filler and PRIVATE sensitive-word filters (URLs/tokens/passwords/login) are unchanged.
+- Privacy wording rewritten across PRIVACY.md, SKILL.md, references/feishu.md, README.md, README.zh-CN.md, manifest.json and docs/index.html: analysis and output happen on the machine with no telemetry and no third-party request; the only network calls are the local 127.0.0.1 ActivityWatch API and, after user opt-in, lark-cli writing the previewed and confirmed Feishu sheet; the sheet contains the cleaned title summary (≤30 characters), dominant app name, derived activity labels and project labels; titles containing URLs, tokens, login words or similar sensitive terms display as [已隐藏]; raw window titles and full URLs are never exported verbatim.
+- Tests updated for the 30-character limit, sensitive-word filtering and manifest/version sync. 12-19 replay: 17 time rows; the rows previously truncated at 12 characters now show 13, 27 and 30 characters (8 time rows and one conclusion changed in total); other metrics unchanged.
+
+## 2026-12-20 - v1.3.0 Ledger 活动类型 column becomes 应用
+
+- The ledger's 9th column header changes from 活动类型 to 应用. Each time row now shows the dominant foreground app for that row: per-app seconds are accumulated across merged blocks (`patterns.blocks[].app_seconds`) and the highest wins.
+- Internal activity type classification is unchanged: `kind_of`, the 网页浏览 row rules for 事项/判定/证据 and non-browser attribution keep the same behavior. Only the displayed column changes.
+- Feishu preview, header and read-back stay at 11 columns; the dominant app name per row is written to the sheet. PRIVACY.md, references/feishu.md and SKILL.md now state that the dominant app name goes to the sheet while raw window titles and URLs still do not.
+- Tests updated for the new column, merged-block app accumulation and `app_seconds` output. 12-19 replay: 17 time rows, 事项/判定/匹配项目 unchanged, dominant-app counts ego lite 12, 飞书 2, 微信 2, ChatGPT 1.
+
 ## 2026-12-19 - v1.2.0 Browser topics feed project attribution instead of a `主题` basis
 
 - Browser rows (活动类型 `网页浏览`) no longer use 判定 `主题`. 事项 stays the shortened page topic (mechanical shortening + private `browser_topics` mapping, unchanged from v1.1.1).

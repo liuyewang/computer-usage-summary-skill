@@ -45,6 +45,8 @@
 
 **装好、说一句「总结一下我今天做了什么」→ 拿到今天的 11 列时间账单 + 3 条复盘结论。**
 
+![电脑使用复盘：2026-12-18 真实运行节选，应用名与项目名已脱敏](https://search01.shengcaiyoushu.com/skillhub/readme/u225977/skl_computer-usage-summary/744cc14493bd475aad1df80026d1405d.png)
+
 三步出门：
 1. 装 ActivityWatch v0.14.4（免费开源），只开 window 和 AFK 两个 watcher；
 2. 跑一次自检：`python3 scripts/activitywatch_summary.py --doctor`，看到「结论：OK，正在记录」；
@@ -86,7 +88,7 @@
 
 ### 使用前准备
 
-1. **安装 ActivityWatch**（免费开源，本地记录前台窗口与是否离开）：固定版本 v0.14.4，到官方 release 页 https://github.com/ActivityWatch/activitywatch/releases/tag/v0.14.4 下载对应系统安装包（macOS 选 activitywatch-v0.14.4-macos-arm64.dmg 或 x86_64.dmg，步骤与 SHA256 校验见 references/setup.md）；启动后确认 window 和 AFK 两个 watcher 在运行。只开这两个即可，不需要浏览器扩展或云同步。
+1. **安装 ActivityWatch**（免费开源，本地记录前台窗口与是否离开）：推荐 v0.14.4（0.14.x 各版本均可，本机 v0.14.0b2 通过 `--doctor`），到官方 release 页 https://github.com/ActivityWatch/activitywatch/releases/tag/v0.14.4 下载对应系统安装包（macOS 选 activitywatch-v0.14.4-macos-arm64.dmg 或 x86_64.dmg，步骤与 SHA256 校验见 references/setup.md）；启动后确认 window 和 AFK 两个 watcher 在运行。只开这两个即可，不需要浏览器扩展或云同步。
 2. **跑一次自检**：`python3 scripts/activitywatch_summary.py --doctor`，看到「结论：OK，正在记录」再开始复盘；未通过时会直接给出下一步命令（安装、启动、辅助功能授权）。
 3. **可选：项目关键词** 写在 `~/.config/computer-usage-summary/projects.json`，用来把窗口标题里的词归到你的项目。
 4. **可选：飞书日报导出** 默认关闭，需要飞书账号和外部 CLI lark-cli（安装、初始化与登录见 references/feishu.md），且只有你本人开启后才会写表。

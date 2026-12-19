@@ -4,6 +4,11 @@ This is a privacy-safe product and validation log. It records decisions and
 feedback themes, never ActivityWatch events, window titles, URLs, account
 names, local paths, or behavioral telemetry.
 
+## 2026-12-19 - v1.0.4 Ledger rounding consistency and Feishu range guidance
+
+- The review conclusion's "longest continuous block" now uses the same ceil-to-minute rule as the time-ledger 时长（分钟） column (a 33.42-minute block showed 33 in the conclusion and 34 in the ledger; both show 34 now), with a regression test.
+- Feishu export docs: before a multi-day upload, inventory the workbook's date tabs read-only and report a present/missing map; skip existing tabs; do not write a partial tab for an unfinished day.
+
 ## 2026-12-18 - v1.0.3 Privacy, packaging and path-safety hardening
 
 - Removed the optional repeat-use counter script: the package now contains no telemetry or third-party upload code. The only network activity is the local ActivityWatch API (127.0.0.1) and, after the user enables it, lark-cli writing the user's Feishu sheet.

@@ -117,6 +117,10 @@ def groups(report):
     return result
 
 
+def block_minutes(seconds):
+    return max(1, math.ceil(seconds / 60))
+
+
 def rows_for(report):
     if report.get("available") is not True or report.get("days") is not None:
         raise ValueError("Expected one covered daily review")
@@ -165,7 +169,7 @@ def rows_for(report):
             short += block["seconds"]
             continue
         kept.append(block)
-        span = max(1, math.ceil(total / 60))
+        span = block_minutes(total)
         names = "、".join(block["projects"])
         evidence = "、".join(
             f"{k} {v / 60:.1f}分" for k, v in block["title_seconds"].most_common()
@@ -278,7 +282,7 @@ def rows_for(report):
         add(
             "2",
             f"有效在岗跨度 {clock(first)}–{end_clock}（去掉 ≥40 分钟断档后 {span_minutes:.0f} 分钟）内活跃占 {share:.0f}%；"
-            f"最长连续段 {when(longest)}（{(longest['end'] - longest['start']).total_seconds() / 60:.0f} 分钟）；"
+            f"最长连续段 {when(longest)}（{block_minutes((longest['end'] - longest['start']).total_seconds())} 分钟）；"
             f"白天 ≥40 分钟离开或未记录 {len(gap_rows)} 段共 {gap_minutes:.0f} 分钟。" + switch_note,
             "",
             "",

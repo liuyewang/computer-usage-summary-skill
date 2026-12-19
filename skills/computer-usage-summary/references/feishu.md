@@ -122,6 +122,18 @@ Feishu is off by default. Only the user may enable it interactively. Never treat
   then uploads after explicit confirmation of the current preview. Skip existing
   date tabs; inspect any uncertain receipt first. No scheduled tasks, loops or
   legacy writers may batch-write.
+- When asked to upload a range (e.g. 本周每一天/每一天的复盘), inventory the
+  workbook first: run
+  `lark-cli --profile PROFILE --as user sheets +workbook-info --url URL` and
+  parse `data.sheets[].sheet_name`; for date tabs already present, confirm they
+  have content read-only with
+  `+table-get --url URL --sheet-name '12月14' --range A1:K40` (count non-empty
+  rows). Reply with a present/missing map before any preview. Existing full-day
+  tabs are skipped, never overwritten or appended; only missing completed days
+  go through preview → confirmation → upload. If the only missing day is today
+  and the day is not over, do not run preview or write a partial tab — report
+  the cutoff/active time and offer waiting until day end or an explicit
+  partial-day request.
 - For batches keep each day's `{sheet: {file, confirm}}` in a private temp file
   and ask the user for one confirmation; each upload still receives that same
   day's JSON. Any code or config change after preview invalidates all confirms.
@@ -198,6 +210,7 @@ python3 scripts/feishu.py disable
 - 计划写入前，由用户本人运行 `lark-cli auth login --profile PROFILE --domain sheets` 完成授权，PROFILE 取对应月份的 lark_profile。确认实际账号和权限。若需要保留其他业务域，先核对现有范围再选择授权命令。授权与预览确认不能互相替代。
 - 批量 **本地** 草稿用 `python3 scripts/activitywatch_summary.py --review --start YYYY-MM-DD --end YYYY-MM-DD --format json`，查看每个 `days[].ledger`。单日同版式离线检查可用 `python3 scripts/activitywatch_summary.py --review --date YYYY-MM-DD --format json | python3 scripts/feishu.py draft`，不开启也不联网访问飞书。
 - 正式补录按天重新生成单日 JSON，同一份输入先 preview，获得当前预览的明确确认后再 upload。遇到已有表页跳过，任何不确定回执先核查。禁止以定时任务、循环或旧仓库脚本批量写入。
+- 用户要求上传一段日期（如「本周每一天」「每一天的复盘」）时，先盘点工作簿再决定：跑 `lark-cli --profile PROFILE --as user sheets +workbook-info --url URL`，读 `data.sheets[].sheet_name`；已有日期页用 `+table-get --url URL --sheet-name '12月14' --range A1:K40` 只读核对非空行数。先用「已存在/缺失」清单回复，再对缺失日 preview。已有完整日页一律跳过，不覆盖不追加；只有缺失的已结束日期才走 preview → 确认 → upload。若唯一缺失的是当天且当天未结束，不跑 preview、不写部分日——报告截止时刻与活跃时长，给出「等当天结束」或「明确要求按当前截止写部分日」两个选择。
 - 批量时把每天的 `{sheet: {file, confirm}}` 记在私人临时文件里，只向用户要一次确认；逐日 upload 仍喂同一份日 JSON。preview 之后如果改了 skill 代码或私人配置，旧 confirm 全部作废，重新 preview 并再次确认。
 - 连续多天补录时，单日 preview+upload（写入加回读）约 15–30 秒，十几张会超过前台 600 秒上限：把整批脚本放到后台进程并落日志文件，用后台等待工具收尾，不要因为超时重跑（已写入的日期页会让重跑停在「Date sheet already exists」）。
 - 用户明确授权改写多天并声明无需逐日确认时，仍按同一流程跑 preview 并用 confirm 值上传，只是不再停下来等确认：① 对每个目标日期页先 `+sheet-delete --dry-run` 核对再 `--yes` 删除，用 `+workbook-info` 确认整段日期页已不存在；② 用当前代码重新生成每天的单日 `--review --format json`；③ 逐个 preview 并把 confirm 记入私人文件；④ 逐日 upload，每个回执必须 `verified: true`；⑤ 最后 `+workbook-info` 列页签并 `+table-get` 抽查表头首行与结论区。中途改了账单代码或配置，回到 ② 重来。

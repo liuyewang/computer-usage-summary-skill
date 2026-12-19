@@ -1,4 +1,5 @@
 import contextlib
+import datetime as dt
 import io
 import json
 import os
@@ -90,6 +91,27 @@ class ReviewTests(unittest.TestCase):
         self.assertIn("ledger", data)
         self.assertTrue(all(len(row) == 11 for row in data["ledger"]))
         self.assertTrue(any(row[0] == "当日汇总" for row in data["ledger"]))
+
+    def test_longest_block_minutes_match_ledger_rounding(self):
+        base = dt.datetime.fromisoformat(self.time.replace("Z", "+00:00"))
+        self.windows[:] = [
+            {
+                "timestamp": (base + dt.timedelta(seconds=60 * i)).isoformat(),
+                "duration": 60 if i < 33 else 25,
+                "data": {"app": "Code", "title": "Task"},
+            }
+            for i in range(34)
+        ]
+        self.fetch.return_value = (
+            self.windows,
+            [{"timestamp": base.isoformat(), "duration": 2040, "data": {"status": "not-afk"}}],
+        )
+        data = self.run_review()
+        blocks = [r for r in data["ledger"] if "–" in str(r[0])]
+        self.assertTrue(blocks)
+        row_minutes = max(int(r[2]) for r in blocks)
+        conclusion = next(r for r in data["ledger"] if r[0] == "2")[1]
+        self.assertIn(f"（{row_minutes} 分钟）", conclusion)
 
     def test_privacy_across_inputs_and_renderers(self):
         self.windows.extend(

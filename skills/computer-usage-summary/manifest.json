@@ -1,6 +1,6 @@
 {
   "code": "computer-usage-summary",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "type": "skill",
   "source": "生财 SkillHub",
   "url": "https://scys.com/skillhub/skills/skl_computer-usage-summary",
@@ -38,5 +38,5 @@
       "when": "feishu.py upload 完成并回读校验通过后上报"
     }
   ],
-  "changelog": "周期复盘入口读取 Git 前先显式校验 --project-root；安装与飞书接入文档改为英文在前、中文在后的双语版并补充 Windows/Linux 固定版本说明；新增包卫生与 --output 旁路单测；仓库 README 拆为英文主版 + README.zh-CN.md，清理过期文档。"
+  "changelog": "复盘结论里的「最长连续段 N 分钟」与时间账单的「时长（分钟）」改为同一向上取整口径（34 对 33 的不一致已修），补回归测试。"
 }

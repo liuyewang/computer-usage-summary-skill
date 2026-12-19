@@ -73,6 +73,66 @@ def attribute(terms, windows, active, start, end, blocks, safe):
     ]
 
 
+def match_topic(topic, terms, safe):
+    """Return the single project a browser topic names, or '' when ambiguous/unknown."""
+    if not topic or not terms:
+        return ""
+    folded = topic.casefold()
+    scores = {}
+    for label, pattern in patterns(terms, safe).items():
+        match = pattern.search(topic)
+        if match:
+            scores[label] = max(scores.get(label, 0), match.end() - match.start())
+        name = label.casefold()
+        if len(name) >= 2 and name != folded and (name in folded or folded in name):
+            span = min(len(name), len(folded))
+            scores[label] = max(scores.get(label, 0), span)
+        elif name == folded:
+            scores[label] = max(scores.get(label, 0), len(name))
+    if not scores:
+        return ""
+    ranked = sorted(scores.items(), key=lambda item: -item[1])
+    if len(ranked) > 1 and ranked[0][1] == ranked[1][1]:
+        return ""
+    return ranked[0][0]
+
+
+def attribute_topics(terms, blocks, safe):
+    """Attribute browsing blocks by their shortened topic; non-browsing blocks untouched."""
+    from .matter import is_fragment
+
+    totals = Counter()
+    for block in blocks:
+        if block.get("category") != "browsing":
+            continue
+        topic = block.get("topic") or ""
+        seconds = block.get("topic_seconds") or 0
+        if is_fragment(topic):
+            topic, seconds = "", 0
+        label = match_topic(topic, terms, safe) if topic else ""
+        if label:
+            block["projects"] = [label]
+            block["title_seconds"] = {label: round(seconds, 3)}
+            if seconds > 0:
+                totals[label] += seconds
+        else:
+            block["projects"] = []
+            block["title_seconds"] = {}
+    return [
+        {
+            "project": label,
+            "foreground_seconds": round(seconds, 3),
+            "active_minutes": round(seconds / 60, 1),
+            "commits": None,
+            "progress_lines": None,
+            "codex_sessions": None,
+            "source": "title",
+        }
+        for label, seconds in totals.most_common()
+        if seconds > 0
+    ]
+
+
 def attribution(rows):
     return "项目归因（标题匹配分钟）：" + "、".join(
         f"{r['project']} {r['foreground_seconds'] / 60:.1f}"

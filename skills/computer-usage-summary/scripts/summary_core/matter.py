@@ -86,7 +86,31 @@ TOPIC_TAIL = re.compile(
     r"\s*[-–—·|｜]\s*(?:skill\s*详情|搜索|搜索结果|首页|主页|详情页?|登录页?|new\s*tab)\s*$",
     re.IGNORECASE,
 )
-TOPIC_SPLIT = re.compile(r"[|｜·・_\-–—]")
+TOPIC_FILLER = {
+    "ai",
+    "app",
+    "apps",
+    "home",
+    "powered",
+    "power",
+    "pro",
+    "plus",
+    "official",
+    "online",
+    "website",
+    "site",
+    "web",
+    "tool",
+    "tools",
+    "平台",
+    "官网",
+    "工具",
+    "免费",
+    "在线",
+}
+# Split on spaced hyphens/dashes only; keep intra-word hyphens (AI-Powered, Foo-Bar).
+TOPIC_SPLIT = re.compile(r"[|｜·・_–—]|\s+-\s*|\s*-\s+")
+TOPIC_WORD = re.compile(r"[^0-9A-Za-z\u4e00-\u9fff]+")
 
 
 def parse_topics(value):
@@ -129,6 +153,30 @@ def parse_topics(value):
     return result
 
 
+def is_fragment(text):
+    """True when every word is a generic filler (powered/ai/app/home...)."""
+    words = [word for word in TOPIC_WORD.split((text or "").casefold()) if word]
+    return bool(words) and all(word in TOPIC_FILLER for word in words)
+
+
+def _shorten_topic(text):
+    text = ALLOWED.sub(" ", text)
+    text = re.sub(r"^\([^)]*\)\s*", "", " ".join(text.split()))
+    text = text.strip(" ()（）-、·")
+    if len(text) > MAX_TOPIC:
+        head, tail = text[:MAX_TOPIC], text[MAX_TOPIC:]
+        if re.match(r"[A-Za-z0-9]", head[-1]) and re.match(r"[A-Za-z0-9]", tail):
+            if " " in head:
+                head = head.rsplit(" ", 1)[0]
+            else:
+                word = re.match(r"^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*", text)
+                head = word.group(0) if word else ""
+        text = head.strip(" ()（）-、·")
+    if len(text) < 2 or text[0] in "=+-@":
+        return ""
+    return text
+
+
 def mechanical_topic(text):
     """Shorten an already-normalized safe title; never return a partial English word."""
     if text.casefold() in {item.casefold() for item in GENERIC}:
@@ -149,22 +197,13 @@ def mechanical_topic(text):
     ]
     if not parts:
         return ""
-    text = max(parts, key=lambda part: (len(part), part))
-    text = ALLOWED.sub(" ", text)
-    text = re.sub(r"^\([^)]*\)\s*", "", " ".join(text.split()))
-    text = text.strip(" ()（）-、·")
-    if len(text) > MAX_TOPIC:
-        head, tail = text[:MAX_TOPIC], text[MAX_TOPIC:]
-        if re.match(r"[A-Za-z0-9]", head[-1]) and re.match(r"[A-Za-z0-9]", tail):
-            if " " in head:
-                head = head.rsplit(" ", 1)[0]
-            else:
-                word = re.match(r"^[A-Za-z0-9]+", text)
-                head = word.group(0) if word else ""
-        text = head.strip(" ()（）-、·")
-    if len(text) < 2 or text[0] in "=+-@":
-        return ""
-    return text
+    # Longest segment first; skip any segment that shortens to filler words only.
+    for part in sorted(parts, key=lambda item: (len(item), item), reverse=True):
+        short = _shorten_topic(part)
+        if short and not is_fragment(short):
+            return short
+    # If splitting left only generic filler words, fall back to the whole title.
+    return _shorten_topic(" ".join(text.split()))
 
 
 def browser_topic(title, safe, topics=()):

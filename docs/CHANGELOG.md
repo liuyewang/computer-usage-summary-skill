@@ -4,6 +4,19 @@ This is a privacy-safe product and validation log. It records decisions and
 feedback themes, never ActivityWatch events, window titles, URLs, account
 names, local paths, or behavioral telemetry.
 
+## 2026-12-19 - v1.2.0 Browser topics feed project attribution instead of a `主题` basis
+
+- Browser rows (活动类型 `网页浏览`) no longer use 判定 `主题`. 事项 stays the shortened page topic (mechanical shortening + private `browser_topics` mapping, unchanged from v1.1.1).
+- Attribution rule for browser rows: when the topic matches exactly one project — by project label overlap, a `project_terms` keyword, or a `browser_topics` label that names the project — 判定 becomes `标题匹配`, 匹配项目 lists that project, and the topic's matched active seconds count toward 项目归因（标题匹配分钟）; ambiguous ties do not attribute. Unmatched browser rows leave 匹配项目 blank, count nothing, and show 判定 `事项已识别` (or `—` when the topic fell back to `网页浏览`).
+- 归因范围 scope notes in the ledger and period markdown now say non-browser rows match by title while browser rows count only when their 事项 hits a project. Non-browser rows are unchanged.
+- Tests: 90 unit tests pass (including new browser topic attribution, unmatched fallback and ambiguity cases). 12-18 replay: 7 browser rows (1 标题匹配, 6 事项已识别), zero `主题` values, non-browser rows unchanged.
+
+## 2026-12-19 - v1.1.1 Topic shortening keeps brand words and drops filler fragments
+
+- Mechanical topic shortening no longer splits on unspaced hyphens (`AI-Powered`, `Foo-Bar`) and preserves original word case; only spaced hyphens/dashes and `|｜·・_` split segments.
+- A segment that shortens to generic filler words only (`powered`, `ai`, `app`, `home`…) is skipped in favor of the next meaningful segment; when every segment is filler, the topic falls back to the whole title truncated instead of a fragment. 复盘结论 and ledger cells ignore any legacy filler-only topic/matter.
+- Replay check: 12-18 ledger changed only the 00:00–00:32 row (fragment → brand) and conclusion 1; the other 22 time rows are unchanged.
+
 ## 2026-12-19 - v1.1.0 Browser rows use 主题 with private phrase mapping
 
 - Ledger browser rows (活动类型 网页浏览) now show 判定 `主题`, a short topic from the block's longest-active sanitized title, blank 匹配项目, and 证据 `前台活跃 HH:MM:SS`; non-browser rows are unchanged.

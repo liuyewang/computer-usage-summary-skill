@@ -24,13 +24,15 @@ sheet you confirm.
   tips, next-day priority — each conclusion backed by numbers.
 - **11-column time ledger**: time span, local rule-based gist of the window title
   (≤20 chars, opt-in), duration, basis, evidence, active minutes, switches,
-  matched projects, activity type, source, notes. Browser rows use basis `主题`
-  with a ≤12-character topic from the page title (private `browser_topics`
-  phrase mappings win over mechanical shortening) and leave matched projects blank.
+  matched projects, activity type, source, notes. Browser rows use a ≤12-character
+  topic from the page title as 事项 (private `browser_topics` phrase mappings win
+  over mechanical shortening); when the topic names one project the row shows
+  `标题匹配`, fills matched projects and counts toward attribution, otherwise
+  matched projects stay blank and it is not attributed.
 - **Project attribution**: your own keyword terms in
   `~/.config/computer-usage-summary/projects.json` map window titles to your
   projects; matched and unmatched minutes are always shown together (non-browser
-  rows only, with a scope note).
+  rows by title, plus browser rows whose topic hits a project, with a scope note).
 - **Onboarding and self-check**: `--welcome` (zh/en card), `--doctor` (read-only
   preflight: app, API, buckets, freshness, Screen Time readability, config), and
   `--trial` (macOS Screen Time app-level preview without installing ActivityWatch).

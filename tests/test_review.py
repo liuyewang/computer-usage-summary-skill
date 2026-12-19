@@ -443,6 +443,27 @@ class ReviewTests(unittest.TestCase):
         )
         word = matter.browser_topic("DeploymentPlanner architecture", safe, [])
         self.assertTrue(word.startswith("DeploymentPlanner"), word)
+        # Spaced hyphen separates; filler-only segment is dropped and case kept.
+        self.assertEqual(
+            matter.browser_topic("DemoBrand - AI-Powered", safe, []), "DemoBrand"
+        )
+        self.assertEqual(
+            matter.browser_topic("Demo-Brand - AI-Powered", safe, []),
+            "Demo-Brand",
+        )
+        self.assertEqual(
+            matter.browser_topic(
+                "DemoBrand - AI-powered grading and feedback assistant", safe, []
+            ),
+            "DemoBrand",
+        )
+        # All-filler title falls back to the whole string, not a split fragment.
+        self.assertEqual(
+            matter.browser_topic("AI-Powered", safe, []), "AI-Powered"
+        )
+        self.assertTrue(matter.is_fragment("powered"))
+        self.assertTrue(matter.is_fragment("AI-Powered"))
+        self.assertFalse(matter.is_fragment("DemoBrand"))
         self.assertEqual(matter.browser_topic("新标签页", safe, topics), "")
         self.assertRaises(
             ValueError, matter.parse_topics, [{"phrases": [], "label": "x"}]
@@ -457,6 +478,43 @@ class ReviewTests(unittest.TestCase):
             matter.parse_topics,
             [{"phrases": ["x"], "label": "x", "extra": 1}],
         )
+
+    def test_ledger_ignores_generic_topic_fragment(self):
+        from summary_core import ledger
+
+        report = {
+            "date": "2026-01-02",
+            "cutoff": "2026-01-02T10:00:00+08:00",
+            "available": True,
+            "patterns": {
+                "switches": 1,
+                "quick_returns": 0,
+                "long_gaps": [],
+                "blocks": [
+                    {
+                        "start": "2026-01-02T09:50:00+08:00",
+                        "end": "2026-01-02T10:00:00+08:00",
+                        "active_seconds": 600,
+                        "switches": 1,
+                        "category": "browsing",
+                        "projects": [],
+                        "title_seconds": {},
+                        "topic": "powered",
+                        "topic_seconds": 600,
+                    }
+                ],
+            },
+            "active_seconds": 600,
+            "afk_seconds": 0,
+            "untracked_seconds": 0,
+            "title_projects": [],
+        }
+        rows = ledger.rows_for(report)
+        row = next(r for r in rows if "–" in str(r[0]))
+        self.assertEqual(row[1], "网页浏览")
+        self.assertEqual(row[3], "—")
+        conclusion = next(r for r in rows if r[0] == "1")[1]
+        self.assertNotIn("powered", conclusion.lower())
 
     def test_browser_row_uses_topic_and_excludes_project_attribution(self):
         base = dt.datetime.fromisoformat(self.time.replace("Z", "+00:00"))
@@ -495,17 +553,18 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(
             [row["project"] for row in result["title_projects"]], ["Alpha"]
         )
-        self.assertEqual(result["title_projects"][0]["foreground_seconds"], 300)
+        self.assertEqual(result["title_projects"][0]["foreground_seconds"], 600)
         rows = result["ledger"]
         browsing = next(r for r in rows if r[8] == "网页浏览")
-        self.assertEqual(browsing[3], "主题")
+        self.assertEqual(browsing[3], "标题匹配")
         self.assertEqual(browsing[1], "示例站点")
-        self.assertEqual(browsing[7], "")
+        self.assertEqual(browsing[7], "Alpha")
         self.assertEqual(browsing[4], "前台活跃 00:05:00")
         other = next(r for r in rows if r[8] == "开发工具")
         self.assertEqual(other[3], "标题匹配")
         self.assertIn("Alpha", other[7])
-        self.assertTrue(any(r[0] == "归因范围" for r in rows))
+        scope = next(r for r in rows if r[0] == "归因范围")[1]
+        self.assertIn("网页浏览行「事项」命中项目名或关键词时计入对应项目", scope)
         mapped = self.run_review(
             "--config",
             self.file(
@@ -523,7 +582,79 @@ class ReviewTests(unittest.TestCase):
         )
         row = next(r for r in mapped["ledger"] if r[8] == "网页浏览")
         self.assertEqual(row[1], "重排主题")
-        self.assertEqual(row[3], "主题")
+        self.assertEqual(row[3], "事项已识别")
+        self.assertEqual(row[7], "")
+
+    def test_browser_topic_matches_project_name_or_term_else_unattributed(self):
+        base = dt.datetime.fromisoformat(self.time.replace("Z", "+00:00"))
+        self.windows[:] = [
+            {
+                "timestamp": base.isoformat(),
+                "duration": 300,
+                "data": {"app": "ego lite", "title": "无关页面 · Skill 详情"},
+            },
+            {
+                "timestamp": (base + dt.timedelta(seconds=400)).isoformat(),
+                "duration": 300,
+                "data": {"app": "ego lite", "title": "示例项目 · 详情"},
+            },
+            {
+                "timestamp": (base + dt.timedelta(seconds=800)).isoformat(),
+                "duration": 300,
+                "data": {"app": "ego lite", "title": "DemoBrand - AI-Powered"},
+            },
+        ]
+        self.fetch.return_value = (
+            self.windows,
+            [
+                {
+                    "timestamp": base.isoformat(),
+                    "duration": 1200,
+                    "data": {"status": "not-afk"},
+                }
+            ],
+        )
+        result = self.run_review(
+            "--config",
+            self.file(
+                {
+                    "project_terms": {"Alpha": ["示例"], "DemoBrand": ["unused"]},
+                    "browser_topics": [
+                        {"phrases": ["无关页面"], "label": "无关页面"}
+                    ],
+                }
+            ),
+        )
+        rows = [r for r in result["ledger"] if r[8] == "网页浏览"]
+        by_item = {r[1]: r for r in rows}
+        self.assertEqual(by_item["无关页面"][3], "事项已识别")
+        self.assertEqual(by_item["无关页面"][7], "")
+        self.assertEqual(by_item["示例项目"][3], "标题匹配")
+        self.assertEqual(by_item["示例项目"][7], "Alpha")
+        self.assertEqual(by_item["DemoBrand"][3], "标题匹配")
+        self.assertEqual(by_item["DemoBrand"][7], "DemoBrand")
+        totals = {r["project"]: r["foreground_seconds"] for r in result["title_projects"]}
+        self.assertEqual(totals, {"Alpha": 300, "DemoBrand": 300})
+        self.assertNotIn("主题", str(result["ledger"]))
+
+    def test_match_topic_name_term_and_ambiguity(self):
+        from summary_core import keywords
+
+        safe = lambda value: value
+        self.assertEqual(
+            keywords.match_topic("示例站点", {"Alpha": ["示例"]}, safe), "Alpha"
+        )
+        self.assertEqual(
+            keywords.match_topic("映稿", {"映稿": ["yinggao"]}, safe), "映稿"
+        )
+        self.assertEqual(
+            keywords.match_topic("Alpha 页面", {"Alpha": ["unused"]}, safe), "Alpha"
+        )
+        tie = {"Alpha": ["共享词"], "Beta": ["共享词"]}
+        self.assertEqual(keywords.match_topic("共享词", tie, safe), "")
+        self.assertEqual(
+            keywords.match_topic("无关页面", {"Alpha": ["示例"]}, safe), ""
+        )
 
     def test_browser_topic_fallback_never_empty_and_config_rejected(self):
         self.windows[:] = [
@@ -539,7 +670,7 @@ class ReviewTests(unittest.TestCase):
         data = self.run_review("--config", self.file({"browser_topics": []}))
         row = next(r for r in data["ledger"] if r[8] == "网页浏览")
         self.assertEqual(row[1], "网页浏览")
-        self.assertEqual(row[3], "主题")
+        self.assertEqual(row[3], "—")
         with (
             contextlib.redirect_stderr(io.StringIO()),
             self.assertRaises(SystemExit),

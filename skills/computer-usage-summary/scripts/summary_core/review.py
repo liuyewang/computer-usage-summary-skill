@@ -10,7 +10,7 @@ from collections import defaultdict
 from .analytics import activity_patterns, long_gaps, task_overlap
 from .classify import classify_activity
 from .intervals import afk_intervals, parse_time
-from .keywords import attribute
+from .keywords import attribute, attribute_topics
 from .ledger import TYPES, groups as ledger_groups, markdown, rows_for
 from .models import format_duration
 from .reports import summarize_period
@@ -242,6 +242,31 @@ def build_review(args, start, end, zone, cache=None):
             topics=topics,
             with_matter=matter_on,
         )
+    if terms:
+        topic_rows = attribute_topics(terms, patterns["blocks"], _safe)
+        if topic_rows:
+            merged = {
+                row["project"]: row["foreground_seconds"] for row in title_projects
+            }
+            for row in topic_rows:
+                merged[row["project"]] = round(
+                    merged.get(row["project"], 0) + row["foreground_seconds"], 3
+                )
+            title_projects = [
+                {
+                    "project": label,
+                    "foreground_seconds": round(seconds, 3),
+                    "active_minutes": round(seconds / 60, 1),
+                    "commits": None,
+                    "progress_lines": None,
+                    "codex_sessions": None,
+                    "source": "title",
+                }
+                for label, seconds in sorted(
+                    merged.items(), key=lambda item: (-item[1], item[0])
+                )
+                if seconds > 0
+            ]
     if not args.project:
         projects = title_projects
     has_records = any(

@@ -163,11 +163,15 @@ def collect(now=None, hostname=None, requested_zone=None):
                 isinstance(v, list) for v in terms.values()
             ):
                 raise ValueError("project_terms 必须是 项目名 → 关键词数组")
+            from .matter import parse_topics
+
+            parse_topics(data.get("browser_topics", []))
             known = {
                 "timezone",
                 "project_terms",
                 "project_aliases",
                 "matter_summary",
+                "browser_topics",
                 "deny_apps",
                 "deny_domains",
             }

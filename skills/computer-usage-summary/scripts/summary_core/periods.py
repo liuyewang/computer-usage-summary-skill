@@ -194,6 +194,7 @@ def render_period(data, fmt):
         if data["title_projects"]
         else "项目归因（标题匹配分钟）：未匹配"
     )
+    lines.append("归因范围：仅统计非网页浏览行；网页浏览行按「主题」展示，不参与项目归因。")
     notes = []
     total_active = data["active_seconds"] or 0
     if data["title_projects"]:

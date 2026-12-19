@@ -63,7 +63,7 @@ def _policy(config):
         raise ValueError(
             "配置里有未知字段："
             + "、".join(extra)
-            + "（支持 timezone / project_terms / project_aliases / matter_summary / deny_apps / deny_domains；可先跑 --doctor 自检）"
+            + "（支持 timezone / project_terms / project_aliases / matter_summary / browser_topics / deny_apps / deny_domains；可先跑 --doctor 自检）"
         )
     apps, domains = [config.get(key, []) for key in ("deny_apps", "deny_domains")]
     if not all(isinstance(group, list) for group in (apps, domains)):
@@ -150,6 +150,9 @@ def build_review(args, start, end, zone, cache=None):
     matter_on = config.pop("matter_summary", False)
     if not isinstance(matter_on, bool):
         raise ValueError("matter_summary must be true or false")
+    from .matter import annotate, parse_topics
+
+    topics = parse_topics(config.pop("browser_topics", []))
     allowed = _policy(config)
     screen = _screen(_load(args.screen_time, "apps"), start.date(), allowed)
     evidence = _load(args.evidence, "events")
@@ -213,10 +216,32 @@ def build_review(args, start, end, zone, cache=None):
         if terms
         else []
     )
-    if matter_on and patterns["blocks"]:
-        from .matter import annotate
-
-        annotate(patterns["blocks"], visible, active, start, end, _safe)
+    non_browsing = [
+        window
+        for window in visible
+        if classify_activity((window.get("data") or {}).get("app") or "Unknown", "")[
+            "category"
+        ]
+        != "browsing"
+    ]
+    if terms and len(non_browsing) != len(visible):
+        title_projects = attribute(
+            terms, non_browsing, active, start, end, [], _safe
+        )
+    if patterns["blocks"] and (
+        matter_on
+        or any(block.get("category") == "browsing" for block in patterns["blocks"])
+    ):
+        annotate(
+            patterns["blocks"],
+            visible,
+            active,
+            start,
+            end,
+            _safe,
+            topics=topics,
+            with_matter=matter_on,
+        )
     if not args.project:
         projects = title_projects
     has_records = any(
@@ -273,7 +298,12 @@ def build_review(args, start, end, zone, cache=None):
             ]
             if kept:
                 best = max(kept, key=lambda g: (g["seconds"], -g["start"].timestamp()))
-                top_matter = best.get("matter")
+                browsing = best["types"].most_common(1)[0][0] == "网页浏览"
+                top_matter = (
+                    best.get("topic")
+                    if browsing
+                    else best.get("matter")
+                )
         except (ValueError, KeyError, TypeError):
             top_matter = None
         if top_matter:

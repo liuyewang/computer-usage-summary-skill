@@ -9,7 +9,7 @@
 - 页面：https://scys.com/skillhub/skills/skl_computer-usage-summary
 - 展示名：**电脑使用复盘**
 - 版本与变更：只以本目录 `manifest.json` 的 `version`/`changelog` 与仓库 `docs/CHANGELOG.md` 为准；本文件不记录平台审核状态。
-- v1.0.1 已包含：英文优先的双语 SKILL/README/manifest/agent 元数据与 `--welcome --lang en`；`--doctor` 环境自检与 `--trial` 试用跨售；账单判定 20% 阈值与弱匹配不加项目前缀、时长按 ceil 分钟、区间标题包含式结束日与「截至 HH:MM」、周月报「## 区间要点」、单日 JSON 含 11 列 `ledger`、日报标题带周X、中文错误文案（未来日期/空关键词/未知时区/未知配置字段/Screen Time 缺失与无权限）。下一版发版时更新本行与 changelog。
+- v1.1.0 已包含：网页浏览行判定改为「主题」（事项=精简标签页标题 ≤12 字，私人 `projects.json` 的 `browser_topics` 短语映射优先；匹配项目留空、证据用前台活跃）；网页浏览行不计入项目归因，表尾加「归因范围」。v1.0.1 基础：英文优先双语元数据与 `--welcome --lang en`、`--doctor`、`--trial`、账单判定 20% 阈值、ceil 分钟、区间要点、单日 JSON 11 列 `ledger`、中文错误文案。下一版发版时更新本行与 changelog。
 - 元数据源：技能目录根级 `manifest.json`（本文件与它保持一致）
 - 标签 / 专题：未选
 

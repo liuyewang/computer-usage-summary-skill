@@ -79,6 +79,11 @@ def groups(report):
         if matter:
             label(matter)
             duration(matter_seconds)
+        topic = block.get("topic") or ""
+        topic_seconds = block.get("topic_seconds") or 0
+        if topic:
+            label(topic)
+            duration(topic_seconds)
         if (
             result
             and (a - previous).total_seconds() <= 60
@@ -99,6 +104,8 @@ def groups(report):
                 "title_seconds": Counter(),
                 "matter": "",
                 "matter_seconds": 0.0,
+                "topic": "",
+                "topic_seconds": 0.0,
             }
             result.append(group)
         group["end"] = b
@@ -106,6 +113,8 @@ def groups(report):
         group["switches"] += switches
         if matter and matter_seconds > group["matter_seconds"]:
             group["matter"], group["matter_seconds"] = matter, matter_seconds
+        if topic and topic_seconds > group["topic_seconds"]:
+            group["topic"], group["topic_seconds"] = topic, topic_seconds
         for name, matched in block.get("title_seconds", {}).items():
             duration(matched)
             group["title_seconds"][label(name)] += matched
@@ -146,7 +155,12 @@ def rows_for(report):
         total = block["seconds"]
         return sum(block["title_seconds"].values()) / total if total else 0.0
 
+    def kind_of(block):
+        return block["types"].most_common(1)[0][0]
+
     def desc(block):
+        if kind_of(block) == "网页浏览":
+            return block.get("topic") or "网页浏览"
         matter = block.get("matter")
         name = (
             block["projects"][0]
@@ -155,7 +169,12 @@ def rows_for(report):
         )
         if matter:
             return f"{name}：{matter}" if name and name not in matter else matter
-        return "、".join(block["projects"]) or block["types"].most_common(1)[0][0]
+        return "、".join(block["projects"]) or kind_of(block)
+
+    def block_core(block):
+        if kind_of(block) == "网页浏览":
+            return block.get("topic") or "网页浏览"
+        return block.get("matter") or desc(block)
 
     add("今日复盘", report["date"], "截止", cutoff.strftime("%m-%d %H:%M %z"))
     add("时间账单")
@@ -174,23 +193,29 @@ def rows_for(report):
         evidence = "、".join(
             f"{k} {v / 60:.1f}分" for k, v in block["title_seconds"].most_common()
         )
-        kind = block["types"].most_common(1)[0][0]
+        kind = kind_of(block)
         matter = block.get("matter") or ""
-        if names and project_share(block) >= 0.2:
-            basis = "标题匹配"
-        elif names:
-            basis = "项目待确认"
-        elif matter:
-            basis = "事项已识别"
+        if kind == "网页浏览":
+            basis = "主题"
+            what = block.get("topic") or "网页浏览"
+            evidence = f"前台活跃 {duration(block['seconds'])}"
+            names = ""
         else:
-            basis = "项目待确认"
-        if matter and basis == "标题匹配":
-            name = block["projects"][0] if len(block["projects"]) == 1 else ""
-            what = f"{name}：{matter}" if name and name not in matter else matter
-        elif matter:
-            what = matter
-        else:
-            what = f"{names} · {kind}" if names else kind
+            if names and project_share(block) >= 0.2:
+                basis = "标题匹配"
+            elif names:
+                basis = "项目待确认"
+            elif matter:
+                basis = "事项已识别"
+            else:
+                basis = "项目待确认"
+            if matter and basis == "标题匹配":
+                name = block["projects"][0] if len(block["projects"]) == 1 else ""
+                what = f"{name}：{matter}" if name and name not in matter else matter
+            elif matter:
+                what = matter
+            else:
+                what = f"{names} · {kind}" if names else kind
         add(
             when(block),
             what,
@@ -233,6 +258,7 @@ def rows_for(report):
             "归因覆盖",
             f"唯一匹配 {total / 60:.1f} 分钟，未匹配 {max(0, report['active_seconds'] - total) / 60:.1f} 分钟",
         )
+    add("归因范围", "仅统计非网页浏览行；网页浏览行按「主题」展示，不参与项目归因")
 
     gap_rows = []
     for gap in p.get("long_gaps") or []:
@@ -248,9 +274,9 @@ def rows_for(report):
     add("复盘结论")
     if ranked:
         first_text = desc(ranked[0])
-        core = ranked[0].get("matter") or first_text
+        core = block_core(ranked[0])
         second = next(
-            (b for b in ranked[1:] if (b.get("matter") or desc(b)) != core), None
+            (b for b in ranked[1:] if block_core(b) != core), None
         )
         lead = f"主要时间投入：{first_text}（{ranked[0]['seconds'] / 60:.0f} 分钟）"
         if second is not None:

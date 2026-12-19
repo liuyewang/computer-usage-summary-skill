@@ -412,8 +412,139 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(matter.gist("新标签页", safe), "")
         self.assertEqual(matter.gist("热榜 - ChatGPT", safe), "热榜")
         self.assertEqual(matter.gist("https://example.test/x", safe), "")
-        self.assertEqual(
-            matter.gist("RubricKit|教师实用图文与映稿视频对接 - ChatGPT", safe),
-            "教师实用图文与映稿视频对接",
-        )
+        self.assertEqual(matter.gist("RubricKit|教师实用图文与映稿视频对接 - ChatGPT", safe), "教师实用图文与映稿视频对接")
         self.assertEqual(matter.gist("(3 封私信 3 条消息) 回复", safe), "")
+
+    def test_browser_topic_mechanical_mapping_and_fallback(self):
+        from summary_core import matter
+
+        safe = lambda value: value
+        topics = matter.parse_topics(
+            [
+                {
+                    "phrases": ["示例", "导购"],
+                    "label": "示例截流导购",
+                    "example": "示例开始截流了 要颠覆整个导购",
+                }
+            ]
+        )
+        self.assertEqual(
+            matter.browser_topic("示例开始截流了 要颠覆整个导购", safe, topics),
+            "示例截流导购",
+        )
+        self.assertEqual(
+            matter.browser_topic("示例页面 · Skill 详情", safe, topics), "示例页面"
+        )
+        self.assertEqual(
+            matter.browser_topic("示例_子页_说明 Figma", safe, topics), "说明 Figma"
+        )
+        self.assertLessEqual(
+            len(matter.browser_topic("部署流程与发布窗口说明加长标题", safe, [])), 12
+        )
+        word = matter.browser_topic("DeploymentPlanner architecture", safe, [])
+        self.assertTrue(word.startswith("DeploymentPlanner"), word)
+        self.assertEqual(matter.browser_topic("新标签页", safe, topics), "")
+        self.assertRaises(
+            ValueError, matter.parse_topics, [{"phrases": [], "label": "x"}]
+        )
+        self.assertRaises(
+            ValueError,
+            matter.parse_topics,
+            [{"phrases": ["x"], "label": "bad http://example.test"}],
+        )
+        self.assertRaises(
+            ValueError,
+            matter.parse_topics,
+            [{"phrases": ["x"], "label": "x", "extra": 1}],
+        )
+
+    def test_browser_row_uses_topic_and_excludes_project_attribution(self):
+        base = dt.datetime.fromisoformat(self.time.replace("Z", "+00:00"))
+        self.windows[:] = [
+            {
+                "timestamp": base.isoformat(),
+                "duration": 300,
+                "data": {"app": "ego lite", "title": "示例站点 · Skill 详情"},
+            },
+            {
+                "timestamp": (base + dt.timedelta(seconds=400)).isoformat(),
+                "duration": 300,
+                "data": {"app": "Code", "title": "示例项目"},
+            },
+        ]
+        self.fetch.return_value = (
+            self.windows,
+            [
+                {
+                    "timestamp": base.isoformat(),
+                    "duration": 700,
+                    "data": {"status": "not-afk"},
+                }
+            ],
+        )
+        result = self.run_review(
+            "--config",
+            self.file(
+                {
+                    "matter_summary": True,
+                    "project_terms": {"Alpha": ["示例"]},
+                    "deny_apps": [],
+                }
+            ),
+        )
+        self.assertEqual(
+            [row["project"] for row in result["title_projects"]], ["Alpha"]
+        )
+        self.assertEqual(result["title_projects"][0]["foreground_seconds"], 300)
+        rows = result["ledger"]
+        browsing = next(r for r in rows if r[8] == "网页浏览")
+        self.assertEqual(browsing[3], "主题")
+        self.assertEqual(browsing[1], "示例站点")
+        self.assertEqual(browsing[7], "")
+        self.assertEqual(browsing[4], "前台活跃 00:05:00")
+        other = next(r for r in rows if r[8] == "开发工具")
+        self.assertEqual(other[3], "标题匹配")
+        self.assertIn("Alpha", other[7])
+        self.assertTrue(any(r[0] == "归因范围" for r in rows))
+        mapped = self.run_review(
+            "--config",
+            self.file(
+                {
+                    "browser_topics": [
+                        {
+                            "phrases": ["示例站点"],
+                            "label": "重排主题",
+                            "example": "示例站点 · Skill 详情",
+                        }
+                    ]
+                },
+                "topics.json",
+            ),
+        )
+        row = next(r for r in mapped["ledger"] if r[8] == "网页浏览")
+        self.assertEqual(row[1], "重排主题")
+        self.assertEqual(row[3], "主题")
+
+    def test_browser_topic_fallback_never_empty_and_config_rejected(self):
+        self.windows[:] = [
+            dict(
+                self.event(app="ego lite", title="新标签页"),
+                duration=300,
+            )
+        ]
+        self.fetch.return_value = (
+            self.windows,
+            [dict(self.event(status="not-afk"), duration=300)],
+        )
+        data = self.run_review("--config", self.file({"browser_topics": []}))
+        row = next(r for r in data["ledger"] if r[8] == "网页浏览")
+        self.assertEqual(row[1], "网页浏览")
+        self.assertEqual(row[3], "主题")
+        with (
+            contextlib.redirect_stderr(io.StringIO()),
+            self.assertRaises(SystemExit),
+        ):
+            self.run_review(
+                "--config",
+                self.file({"browser_topics": [{"phrases": [], "label": "x"}]}),
+            )

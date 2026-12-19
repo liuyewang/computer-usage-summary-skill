@@ -1,6 +1,6 @@
 {
   "code": "computer-usage-summary",
-  "version": "1.0.5",
+  "version": "1.1.0",
   "type": "skill",
   "source": "生财 SkillHub",
   "url": "https://scys.com/skillhub/skills/skl_computer-usage-summary",
@@ -38,5 +38,5 @@
       "when": "feishu.py upload 完成并回读校验通过后上报"
     }
   ],
-  "changelog": "移除 references/skillhub.md 中引用平台审核状态的表述（改为只引用 manifest 的 version/changelog），其余同 1.0.4：最长连续段与账单时长统一向上取整、飞书批量上传先盘点日期页。"
+  "changelog": "网页浏览行判定改为「主题」：事项取该时段活跃最长的标签页标题做机械精简（去站点后缀、按 |｜·-_ 切分取主段、去「Skill 详情/搜索/首页」等通用尾巴、≤12 字、英文词不截断），私人配置 projects.json 的 browser_topics 短语映射优先改写（每条可带 example 示例），未命中退回机械精简且事项不为空；匹配项目留空、证据改用前台活跃时长；网页浏览行不再计入项目归因，表尾新增「归因范围」说明；非网页浏览行保持不变。"
 }

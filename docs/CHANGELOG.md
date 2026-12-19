@@ -4,6 +4,12 @@ This is a privacy-safe product and validation log. It records decisions and
 feedback themes, never ActivityWatch events, window titles, URLs, account
 names, local paths, or behavioral telemetry.
 
+## 2026-12-19 - v1.1.0 Browser rows use 主题 with private phrase mapping
+
+- Ledger browser rows (活动类型 网页浏览) now show 判定 `主题`, a short topic from the block's longest-active sanitized title, blank 匹配项目, and 证据 `前台活跃 HH:MM:SS`; non-browser rows are unchanged.
+- Topic rules: mechanical shortening first strips the site suffix, splits on `|｜·-_`, keeps the main segment, drops generic tails (`Skill 详情`, `搜索`, `首页`…) and caps at 12 characters without cutting an English word. An optional private `browser_topics` array in `~/.config/computer-usage-summary/projects.json` can map phrases to a short `label` (optional `example` documents each entry) and wins over mechanical shortening; a miss falls back to mechanical shortening and falls back to `网页浏览` if the title is generic/unsafe, so 事项 never goes blank. Real mappings and examples stay out of the repo and package.
+- Project attribution excludes browser rows: `title_projects` and the ledger 项目归因 line count non-browser rows only, and the ledger/period output adds a 归因范围 scope note. 12-18 replay confirmed 0 non-browser row changes vs 1.0.5.
+
 ## 2026-12-19 - v1.0.5 Review fix: drop review-status claims from shipped reference
 
 - `references/skillhub.md` no longer cites platform review statuses; version facts come only from `manifest.json` version/changelog and this changelog.

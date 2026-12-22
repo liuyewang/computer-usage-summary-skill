@@ -55,7 +55,7 @@ codex plugin marketplace add https://github.com/liuyewang/computer-usage-summary
 codex plugin add computer-usage-summary-skill
 ```
 
-安装后新开一个会话以重新发现 Skill 元数据。已上架或同步：skills.sh、ClawHub（`npx clawhub@latest install @liuyewang/computer-usage-summary`）、LobeHub（https://lobehub.com/skills/liuyewang-computer-usage-summary-skill）、Cursor Directory、HOL Registry、SkillsMP、Awesome Codex Plugins、codex-harness；目录镜像会自动读取最新 `main`，ClawHub 与 LobeHub 由维护者发版推送。
+安装后新开一个会话以重新发现 Skill 元数据。已上架或同步：skills.sh、ClawHub（`npx clawhub@latest install @liuyewang/computer-usage-summary`）、Cursor Directory、HOL Registry、SkillsMP、Awesome Codex Plugins、codex-harness；LobeHub 页面见 <https://lobehub.com/skills/liuyewang-computer-usage-summary-skill>。目录镜像会自动读取最新 `main`，ClawHub 与 LobeHub 由维护者发版推送。
 
 ### 依赖
 

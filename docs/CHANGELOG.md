@@ -4,6 +4,13 @@ This is a privacy-safe product and validation log. It records decisions and
 feedback themes, never ActivityWatch events, window titles, URLs, account
 names, local paths, or behavioral telemetry.
 
+## 2026-12-23 - v1.5.0 Feishu week tab from range JSON
+
+- `feishu.py` now accepts the skill's range JSON (`--review --start … --end … --format json`, detected by `days` without a top-level `date`) and writes one weekly summary tab. Week tab names are limited to the covered range: same month `12月16-22`, across months `12月29-1月4` (date tab names remain allowed). An existing tab for the same week (padded or repeated-month spelling included) stops with `Date/week sheet already exists. No overwrite or retry.`
+- Week layout from A1, 8 cells wide: r0 周复盘 | start～end | 截至 | cutoff; r1 周汇总 | 活跃 | 离开 | 未覆盖 | 日均 (away and uncovered summed from `days[]`); r2 主要应用 (top 5 from `apps`); r3 项目归因（标题匹配分钟）(all matched projects); r4 归因覆盖 | 已归因 X（占活跃 N%）；最投入项目 Y; r5 归因范围; r6 备注 | 未覆盖=未记录，不算摸鱼；缺记录 N 天; r8 每日汇总 + 7 columns (日期/活跃/离开/未覆盖/主分类/切换次数/头号项目); r9.. one row per day with the Chinese focus label and the day's top project (or 无明确项目; 无监测覆盖 when the day has no coverage).
+- `preview` returns the same sheet/preview/confirm shape; `upload --confirm` still reads back every cell and requires a verbatim match. Destination month is looked up from the start date's month in `months.json`; the opt-in switch, digest check and enable flow are unchanged. `days[].ledger`, evidence, raw titles and URLs never go to the tab.
+- References/feishu.md EN+ZH now say 日期页或周页 and add the week-tab rules; SKILL.md states the same limit. Tests cover same-month and cross-month names, layout, preview/confirm/read-back, duplicate tabs, cross-month destination and invalid shapes (5 new cases).
+
 ## 2026-12-20 - v1.4.0 Matter limit raised to 30 chars and privacy wording rewritten
 
 - 事项 limits raised: browser topic `MAX_TOPIC` 12 → 30 and matter gist `MAX_MATTER` 20 → 30. Chinese phrases are no longer cut mid-phrase at 12 characters; truncation only happens above 30 characters, and English still breaks at word boundaries. Whitelist, generic-filler and PRIVATE sensitive-word filters (URLs/tokens/passwords/login) are unchanged.

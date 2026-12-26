@@ -94,7 +94,10 @@ Chinese or ISO date tab names from existing tabs; `cn` or `iso` can be forced.
 4. Only add a new date tab or week tab: no overwrite, append or delete. Stop if
    a tab for that date or week already exists (`Date sheet already exists` /
    `Date/week sheet already exists`). Success means the same identity read
-   back the rows verbatim. On partial success, timeout or read-back mismatch,
+   back the rows verbatim. When spot-checking a written tab with `lark-cli sheets
+   +table-get`, pass `--no-header`: without it the first row is treated as the
+   table header and output starts at row 2, so a header row written by the script
+   looks missing. On partial success, timeout or read-back mismatch,
    inspect the actual workbook first and never auto-retry. Backfill across days
    needs confirmation per day; each week tab needs its own preview confirmation.
 5. Rewriting an existing date tab is allowed only after the user picks it in an
@@ -109,7 +112,12 @@ Chinese or ISO date tab names from existing tabs; `cn` or `iso` can be forced.
 7. Today's tab: uploading before the day ends freezes it at generation time
    (header shows 「截止 HH:MM」); completing the day later requires the delete +
    rewrite flow of step 5. Unless the user explicitly wants a partial day, wait
-   until the day is over. For a written partial day, state the cutoff time in the
+   until the day is over. If the request arrives in the last minutes before local
+   midnight, sleep past midnight instead of asking (compute the seconds to
+   midnight and loop foreground `sleep` in ≤600 s chunks), then run
+   `--review --date <that day>`: its cutoff is the full day, so no partial tab or
+   delete+rewrite is needed and the reply names the reviewed date. For a written
+   partial day, state the cutoff time in the
    reply and offer “refresh today after you finish” as the next step.
 
 Feishu is off by default. Only the user may enable it interactively. Never treat a summary, a configured workbook, or past consent as permission to upload. Preview the exact daily or weekly projection and destination and obtain fresh approval before each write. Never use a fallback writer.
@@ -240,10 +248,10 @@ python3 scripts/feishu.py disable
 1. 用户明确提出上传某天的日报后，核对日期、账号、工作簿和可见范围。只接受本 Skill 的单日 `--review --format json`（或写一张周页时接受本 Skill 的 `--review --start YYYY-MM-DD --end YYYY-MM-DD --format json`，按「有 days 且无顶层 date」自动识别）。使用同一份内存快照分别通过 stdin 传给下方两条命令。只有用户明确要求保存时才落盘。已有经授权的私人快照可以通过输入重定向使用。
 2. `python3 scripts/feishu.py preview` 读取工作簿元数据，不写入。向用户展示目标、表页和完整预览。内容为 11 列富表，包含日期、时间账单、应用（每行前台秒数最高的主应用）、配置的项目标签与匹配分钟、当日统计、三条带证据结论、低效提示和次日计划。项目标签与应用名可能敏感，须明确提示并逐次确认。主应用名会写入工作表；表内包含清洗后的标题摘要（≤30 字）、主应用名、派生活动标签与项目标签；含网址/令牌/登录等敏感词的标题显示为 [已隐藏]；原始窗口标题与完整 URL 不原样导出；会话、提交内容和导入的自由文本不上表。事项列须在预览中完整展示并一并确认。
 3. 等用户明确确认这一次预览，再将返回的 confirm 值传给 `python3 scripts/feishu.py upload --confirm VALUE`。确认值校验内容和目标，不能代替用户同意。内容变化、关闭后重新开启或目标变化时重新预览。不要后台定时上传。
-4. 只新增当天表页或周页，不覆盖、不追加、不删除。已有同日期页或同周页时停止（`Date sheet already exists` / `Date/week sheet already exists`）。成功以同一身份逐行回读一致为准。部分成功、超时或读回失败时先核对实际工作簿，不自动重试。跨日补录按天分别确认；每张周页同样单独预览确认。
+4. 只新增当天表页或周页，不覆盖、不追加、不删除。已有同日期页或同周页时停止（`Date sheet already exists` / `Date/week sheet already exists`）。成功以同一身份逐行回读一致为准。用 `lark-cli sheets +table-get` 抽查已写入页时加 `--no-header`：不加会把首行当表头吞掉、输出从第 2 行起，脚本写的表头会看起来缺失。部分成功、超时或读回失败时先核对实际工作簿，不自动重试。跨日补录按天分别确认；每张周页同样单独预览确认。
 5. 重写已有日期页只能由用户在明确选项里选定后走外层：先用 `lark-cli --profile PROFILE --as user sheets +sheet-delete --url URL --sheet-name '12月5' --dry-run` 核对目标，再带 `--yes` 删除并用 `+workbook-info` 确认该页已不存在，然后按第 2–3 步重新 preview → 确认 → upload；`feishu.py` 本身永远不删、不覆盖。
 6. confirm 值是 state、profile、url 与含 rows 的整张 sheet 的哈希；改动 skill 代码（例如账单文案、事项规则）或私人配置后旧 confirm 全部失效，必须重新 preview 并让用户确认新预览。
-7. 当天页：当天还没结束就上传会冻结在生成时刻（表头带「截止 HH:MM」），之后补全天只能走第 5 步删页重写；除非用户明确要部分日，等当天结束再写。已写入的部分日要在回复里说明截止时刻，并给出「收工后刷新今天」的下一步。
+7. 当天页：当天还没结束就上传会冻结在生成时刻（表头带「截止 HH:MM」），之后补全天只能走第 5 步删页重写；除非用户明确要部分日，等当天结束再写。请求落在本地午夜前几分钟时，直接睡到过零点再跑（用 `date -j -f` 算秒数，前台 `sleep` 每段 ≤600 秒循环），`--review --date <那天>` 的截止就是完整一天，不必写部分日或删页重写，回复里写明复盘的是哪一天。已写入的部分日要在回复里说明截止时刻，并给出「收工后刷新今天」的下一步。
 
 ## 周页规则
 
@@ -260,7 +268,7 @@ python3 scripts/feishu.py disable
 - 批量 **本地** 草稿用 `python3 scripts/activitywatch_summary.py --review --start YYYY-MM-DD --end YYYY-MM-DD --format json`，查看每个 `days[].ledger`。单日同版式离线检查可用 `python3 scripts/activitywatch_summary.py --review --date YYYY-MM-DD --format json | python3 scripts/feishu.py draft`；周页离线预览用同一区间 JSON 接 `python3 scripts/feishu.py draft`，都不开启也不联网访问飞书。
 - 正式补录按天重新生成单日 JSON，同一份输入先 preview，获得当前预览的明确确认后再 upload。遇到已有表页跳过，任何不确定回执先核查。禁止以定时任务、循环或旧仓库脚本批量写入。
 - 用户要求上传一段日期（如「本周每一天」「每一天的复盘」）时，先盘点工作簿再决定：跑 `lark-cli --profile PROFILE --as user sheets +workbook-info --url URL`，读 `data.sheets[].sheet_name`；已有日期页用 `+table-get --url URL --sheet-name '12月14' --range A1:K40` 只读核对非空行数。先用「已存在/缺失」清单回复，再对缺失日 preview。已有完整日页一律跳过，不覆盖不追加；只有缺失的已结束日期才走 preview → 确认 → upload。若唯一缺失的是当天且当天未结束，不跑 preview、不写部分日——报告截止时刻与活跃时长，给出「等当天结束」或「明确要求按当前截止写部分日」两个选择。
-- 批量时把每天的 `{sheet: {file, confirm}}` 记在私人临时文件里，只向用户要一次确认；逐日 upload 仍喂同一份日 JSON。preview 之后如果改了 skill 代码或私人配置，旧 confirm 全部作废，重新 preview 并再次确认。
+- 批量时把每天的 `{sheet: {file, confirm}}` 记在私人临时文件里，只向用户要一次确认；逐日 upload 仍喂同一份日 JSON。每天的两条固定命令：`activitywatch_summary.py --review --date $d --format json > rv-$d.json` → `feishu.py preview < rv-$d.json > pv-$d.json`（pv 里有 `sheet` / `confirm` / `preview`，`len(preview)` 是行数）。补录回复用一行一天的表（活跃 / 离开 / 未记录 / 主分类 / 切换 / 头号事项 / 归因覆盖）配「已存在 / 缺失」清单即可，不必把多天预览的每一行都贴进聊天。preview 之后如果改了 skill 代码或私人配置，旧 confirm 全部作废，重新 preview 并再次确认。
 - 连续多天补录时，单日 preview+upload（写入加回读）约 15–30 秒，十几张会超过前台 600 秒上限：把整批脚本放到后台进程并落日志文件，用后台等待工具收尾，不要因为超时重跑（已写入的日期页会让重跑停在「Date sheet already exists」）。
 - 用户明确授权改写多天并声明无需逐日确认时，仍按同一流程跑 preview 并用 confirm 值上传，只是不再停下来等确认：① 对每个目标日期页先 `+sheet-delete --dry-run` 核对再 `--yes` 删除，用 `+workbook-info` 确认整段日期页已不存在；② 用当前代码重新生成每天的单日 `--review --format json`；③ 逐个 preview 并把 confirm 记入私人文件；④ 逐日 upload，每个回执必须 `verified: true`；⑤ 最后 `+workbook-info` 列页签并 `+table-get` 抽查表头首行与结论区。中途改了账单代码或配置，回到 ② 重来。
 - 开口承诺写表或跑 preview 之前先运行 `python3 scripts/feishu.py status`：返回 `disabled` 时停止，把 enable 命令原样交给用户本人执行，不预览、不问确认、不替用户改开关文件；`lark-cli auth status` 里 user 身份为空或 ok=false 时同理，先让用户本人完成设备流授权。

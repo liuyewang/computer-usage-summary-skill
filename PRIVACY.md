@@ -28,6 +28,10 @@ form. Design-partner conversations happen through GitHub Discussions and must
 not include raw ActivityWatch exports, titles, URLs, account names, or local
 paths.
 
+## Optional local Orca task store
+
+Only when the private config sets `orca_tasks.enabled: true`, the skill opens the configured local Orca task database (`~/Library/Application Support/orca/orchestration.db` by default) read-only (`mode=ro`, `PRAGMA query_only=ON`) and reads each task's title, `created_at` and `completed_at` solely to map Orca foreground minutes to project labels. Task titles are held in memory for keyword matching and are never written into reports, ledgers, Feishu sheets, JSON output or any file; only derived project labels and minutes leave the module. Only when the user explicitly adds `orca_tasks.show_tasks: true` does the local daily review list that day's task rows (local time span, status, sanitized title) and add an `orca_tasks` array to the local JSON; titles still never go to the Feishu sheet. The database is never written to, copied into the repository or attached to a report, and unreadable or changed stores fall back to title attribution with a warning.
+
 ## Optional Screen Time trial (macOS)
 
 Only after the user grants Full Disk Access and explicitly runs `--trial`, the skill reads app-usage rows (bundle identifier, start, end) from the local Screen Time store `~/Library/Application Support/Knowledge/knowledgeC.db`, opened read-only. It outputs per-app minutes and segment counts with installed app names; window titles, URLs and databases content are not exported. The trial never writes to that database and its totals are kept separate from ActivityWatch figures.

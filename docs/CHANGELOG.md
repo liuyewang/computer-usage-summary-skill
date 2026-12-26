@@ -4,6 +4,11 @@ This is a privacy-safe product and validation log. It records decisions and
 feedback themes, never ActivityWatch events, window titles, URLs, account
 names, local paths, or behavioral telemetry.
 
+## 2026-12-26 - v1.7.1 Orca ledger rows classified by project
+
+- For Orca rows (判定 `任务匹配`), the ledger 事项 column now shows the project classification from the Orca task-window attribution — the dominant mapped project of the block (unattributed `Orca（数字CEO）` bucket excluded), falling back to `Orca` when nothing mapped. 匹配项目, 证据 and the `Orca 归因` footer stay as before; the 复盘结论 `主要时间投入` line follows the same label. The 归因范围 note now explains this.
+- Tests: `test_orca_rows_classified_by_project` asserts 事项 = mapped project and the conclusion line shows it.
+
 ## 2026-12-26 - v1.7.0 Daily review lists the day's Orca tasks (opt-in)
 
 - New `orca_tasks.show_tasks: true` in the private config makes `--review` add a local `## Orca 任务` section: one line per task overlapping the day as `HH:MM–HH:MM | status | title` (sorted by start; `failed` marked ✗, `dispatched` marked ▶, no `completed_at` shown as 进行中; counts by status in the heading). JSON gains `orca_tasks` (array of `{title, status, start, end}` with local ISO times; `end` null when unfinished); range JSON `days[]` carries it per day.

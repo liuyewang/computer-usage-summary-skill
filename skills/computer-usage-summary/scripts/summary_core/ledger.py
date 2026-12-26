@@ -7,6 +7,7 @@ from collections import Counter
 
 from .matter import is_fragment
 from .models import format_duration
+from .orca import BUCKET as ORCA_BUCKET
 
 HEADERS = [
     "时段",
@@ -151,6 +152,19 @@ def block_minutes(seconds):
     return max(1, math.ceil(seconds / 60))
 
 
+def orca_label(block):
+    """Dominant project label from the Orca task-window attribution (bucket excluded)."""
+    items = [
+        (name, seconds)
+        for name, seconds in (block.get("orca_seconds") or {}).items()
+        if name != ORCA_BUCKET and seconds > 0
+    ]
+    if not items:
+        return ""
+    items.sort(key=lambda item: (-item[1], item[0]))
+    return items[0][0]
+
+
 def rows_for(report):
     if report.get("available") is not True or report.get("days") is not None:
         raise ValueError("Expected one covered daily review")
@@ -196,6 +210,8 @@ def rows_for(report):
     def desc(block):
         if kind_of(block) == "网页浏览":
             return _topic(block) or "网页浏览"
+        if block.get("orca_seconds") and top_app(block).casefold() == "orca":
+            return orca_label(block) or "Orca"
         matter = _matter(block)
         name = (
             block["projects"][0]
@@ -254,7 +270,9 @@ def rows_for(report):
                 basis = "事项已识别"
             else:
                 basis = "项目待确认"
-            if matter and basis == "标题匹配":
+            if orca_row:
+                what = orca_label(block) or "Orca"
+            elif matter and basis == "标题匹配":
                 name = block["projects"][0] if len(block["projects"]) == 1 else ""
                 what = f"{name}：{matter}" if name and name not in matter else matter
             elif matter:
@@ -326,7 +344,7 @@ def rows_for(report):
         "归因范围",
         "非网页浏览行按标题匹配；网页浏览行「事项」命中项目名或关键词时计入对应项目，未命中不计"
         + (
-            "；Orca 行按本地 Orca 任务窗口匹配，看板/等待归当天主项目，未映射归 Orca（数字CEO）"
+            "；Orca 行按本地 Orca 任务窗口匹配，事项写任务归到的项目（如 映稿），看板/等待归当天主项目，未映射归 Orca（数字CEO）"
             if orca_on
             else ""
         ),

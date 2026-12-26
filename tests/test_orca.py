@@ -176,6 +176,21 @@ class OrcaReviewTests(unittest.TestCase):
         self.assertIn("Orca 归因", text)
         self.assertNotIn("TASKCANARY", text)
 
+    def test_orca_rows_classified_by_project(self):
+        make_db(
+            self.db,
+            [("t1", "Alpha 修复导出", utc_text(at(10)), utc_iso(at(10, 30)))],
+        )
+        data = self.run_review(
+            self.config(), [(at(10), at(10, 30))], (at(10), at(10, 30))
+        )
+        row = next(r for r in data["ledger"] if r[3] == "任务匹配")
+        self.assertEqual(row[1], "Alpha")
+        text = self.run_review(
+            self.config(), [(at(10), at(10, 30))], (at(10), at(10, 30)), fmt="markdown"
+        )
+        self.assertIn("主要时间投入：Alpha", text)
+
     def test_parallel_projects_are_not_attributed(self):
         make_db(
             self.db,

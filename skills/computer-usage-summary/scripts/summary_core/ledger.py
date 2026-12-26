@@ -327,24 +327,24 @@ def rows_for(report):
         for key in (
             "total_seconds",
             "covered_seconds",
+            "mapped_seconds",
             "uncovered_seconds",
             "unattributed_seconds",
         )
     )
     if orca_on:
-        waiting = orca["uncovered_seconds"] if orca.get("main_project") else 0.0
         add(
             "Orca 归因",
             f"前台 {orca['total_seconds'] / 60:.1f} 分；"
-            f"任务窗内 {orca['covered_seconds'] / 60:.1f} 分；"
-            f"看板/等待归主项目 {waiting / 60:.1f} 分；"
-            f"未归属 {orca['unattributed_seconds'] / 60:.1f} 分",
+            f"任务窗内 {orca['covered_seconds'] / 60:.1f} 分（已归项目 {orca['mapped_seconds'] / 60:.1f} 分）；"
+            f"看板/等待 {orca['uncovered_seconds'] / 60:.1f} 分不计项目；"
+            f"未映射任务 {orca['unattributed_seconds'] / 60:.1f} 分",
         )
     add(
         "归因范围",
         "非网页浏览行按标题匹配；网页浏览行「事项」命中项目名或关键词时计入对应项目，未命中不计"
         + (
-            "；Orca 行按本地 Orca 任务窗口匹配，事项写任务归到的项目（如 映稿），看板/等待归当天主项目，未映射归 Orca（数字CEO）"
+            "；Orca 行按本地 Orca 任务窗口匹配，事项写任务归到的项目（如 映稿）；看板/等待与未映射任务时间归 Orca（数字CEO），不摊到具体项目"
             if orca_on
             else ""
         ),

@@ -150,7 +150,6 @@ def attribute(spans, tasks):
     """Split Orca spans by task windows; unique mapped projects only."""
     windows = sorted(tasks)
     covered = mapped = 0.0
-    mapped_by_project = Counter()
     pieces = []
     for left, right in spans:
         if right <= left:
@@ -177,26 +176,19 @@ def attribute(spans, tasks):
             if len(projects) == 1:
                 label = next(iter(projects))
                 mapped += seconds
-                mapped_by_project[label] += seconds
                 pieces.append((first, second, seconds, label, True))
             else:
                 pieces.append((first, second, seconds, None, True))
-    main = (
-        sorted(mapped_by_project.items(), key=lambda item: (-item[1], item[0]))[0][0]
-        if mapped_by_project
-        else None
-    )
     totals = Counter()
     output = []
     unattributed = 0.0
     for first, second, seconds, label, inside in pieces:
         if label:
             target = label
-        elif not inside and main:
-            target = main
         else:
             target = BUCKET
-            unattributed += seconds
+            if inside:
+                unattributed += seconds
         totals[target] += seconds
         output.append((first, second, target))
     total = sum(totals.values())
@@ -208,7 +200,6 @@ def attribute(spans, tasks):
             "mapped_seconds": round(mapped, 3),
             "uncovered_seconds": round(total - covered, 3),
             "unattributed_seconds": round(unattributed, 3),
-            "main_project": main,
             "projects": {
                 label: round(seconds / 60, 1)
                 for label, seconds in sorted(

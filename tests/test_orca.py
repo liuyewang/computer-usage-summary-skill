@@ -125,7 +125,7 @@ class OrcaReviewTests(unittest.TestCase):
     def rows(self, data, key):
         return [row for row in data["ledger"] if row[0] == key]
 
-    def test_unique_task_window_and_waiting_goes_to_main_project(self):
+    def test_unique_task_window_and_waiting_stays_unattributed(self):
         make_db(
             self.db,
             [
@@ -146,11 +146,10 @@ class OrcaReviewTests(unittest.TestCase):
         self.assertEqual(stats["mapped_seconds"], 1200)
         self.assertEqual(stats["uncovered_seconds"], 600)
         self.assertEqual(stats["unattributed_seconds"], 0)
-        self.assertEqual(stats["main_project"], "Alpha")
-        self.assertEqual(stats["projects"], {"Alpha": 30.0})
+        self.assertEqual(stats["projects"], {"Alpha": 20.0, BUCKET: 10.0})
         self.assertEqual(
             [(row["project"], row["foreground_seconds"]) for row in data["title_projects"]],
-            [("Alpha", 1800)],
+            [("Alpha", 1200)],
         )
         orca_rows = [
             row
@@ -160,12 +159,14 @@ class OrcaReviewTests(unittest.TestCase):
         self.assertEqual(len(orca_rows), 1)
         row = orca_rows[0]
         self.assertEqual(row[3], "任务匹配")
-        self.assertEqual(row[7], "Alpha")
+        self.assertEqual(row[1], "Alpha")
+        self.assertIn("Alpha", row[7])
+        self.assertIn(BUCKET, row[7])
         self.assertEqual(row[8], "Orca")
         footer = self.rows(data, "Orca 归因")[0][1]
         self.assertEqual(
             footer,
-            "前台 30.0 分；任务窗内 20.0 分；看板/等待归主项目 10.0 分；未归属 0.0 分",
+            "前台 30.0 分；任务窗内 20.0 分（已归项目 20.0 分）；看板/等待 10.0 分不计项目；未映射任务 0.0 分",
         )
         self.assertIn("Orca 行按本地 Orca 任务窗口匹配", self.rows(data, "归因范围")[0][1])
         self.assertNotIn("TASKCANARY", json.dumps(data, ensure_ascii=False))
@@ -206,7 +207,6 @@ class OrcaReviewTests(unittest.TestCase):
         self.assertEqual(stats["mapped_seconds"], 1200)
         self.assertEqual(stats["uncovered_seconds"], 0)
         self.assertEqual(stats["unattributed_seconds"], 600)
-        self.assertEqual(stats["main_project"], "Alpha")
         self.assertEqual(stats["projects"], {"Alpha": 20.0, BUCKET: 10.0})
         self.assertEqual(
             [(row["project"], row["foreground_seconds"]) for row in data["title_projects"]],
@@ -224,7 +224,7 @@ class OrcaReviewTests(unittest.TestCase):
         self.assertIn("唯一匹配 20.0 分钟", coverage)
         self.assertIn("未匹配 10.0 分钟", coverage)
 
-    def test_no_task_coverage_goes_to_main_project(self):
+    def test_no_task_coverage_stays_in_bucket(self):
         make_db(
             self.db,
             [
@@ -239,10 +239,9 @@ class OrcaReviewTests(unittest.TestCase):
         self.assertEqual(stats["mapped_seconds"], 600)
         self.assertEqual(stats["uncovered_seconds"], 1200)
         self.assertEqual(stats["unattributed_seconds"], 0)
-        self.assertEqual(stats["main_project"], "Alpha")
-        self.assertEqual(stats["projects"], {"Alpha": 30.0})
+        self.assertEqual(stats["projects"], {"Alpha": 10.0, BUCKET: 20.0})
         footer = self.rows(data, "Orca 归因")[0][1]
-        self.assertIn("看板/等待归主项目 20.0 分；未归属 0.0 分", footer)
+        self.assertIn("看板/等待 20.0 分不计项目；未映射任务 0.0 分", footer)
 
     def test_day_without_mapping_keeps_unattributed_bucket(self):
         make_db(
@@ -258,7 +257,6 @@ class OrcaReviewTests(unittest.TestCase):
         self.assertEqual(stats["covered_seconds"], 1800)
         self.assertEqual(stats["mapped_seconds"], 0)
         self.assertEqual(stats["unattributed_seconds"], 1800)
-        self.assertIsNone(stats["main_project"])
         self.assertEqual(stats["projects"], {BUCKET: 30.0})
         self.assertEqual(data["title_projects"], [])
         row = next(
@@ -269,7 +267,10 @@ class OrcaReviewTests(unittest.TestCase):
         self.assertEqual(row[3], "任务匹配")
         self.assertEqual(row[7], BUCKET)
         footer = self.rows(data, "Orca 归因")[0][1]
-        self.assertEqual(footer, "前台 30.0 分；任务窗内 30.0 分；看板/等待归主项目 0.0 分；未归属 30.0 分")
+        self.assertEqual(
+            footer,
+            "前台 30.0 分；任务窗内 30.0 分（已归项目 0.0 分）；看板/等待 0.0 分不计项目；未映射任务 30.0 分",
+        )
         make_db(self.db, [])
         empty = self.run_review(
             self.config(), [(at(10), at(10, 30))], (at(10), at(10, 30))
@@ -277,8 +278,7 @@ class OrcaReviewTests(unittest.TestCase):
         stats = empty["orca_attribution"]
         self.assertEqual(stats["covered_seconds"], 0)
         self.assertEqual(stats["uncovered_seconds"], 1800)
-        self.assertEqual(stats["unattributed_seconds"], 1800)
-        self.assertIsNone(stats["main_project"])
+        self.assertEqual(stats["unattributed_seconds"], 0)
         self.assertEqual(stats["projects"], {BUCKET: 30.0})
 
     def test_disabled_keeps_old_title_behavior(self):
@@ -387,9 +387,8 @@ class OrcaReviewTests(unittest.TestCase):
             self.config(), [(at(10), at(10, 30))], (at(10), at(10, 30))
         )
         stats = data["orca_attribution"]
-        self.assertEqual(stats["main_project"], "Alpha")
         self.assertEqual(stats["mapped_seconds"], 600)
-        self.assertEqual(stats["projects"], {"Alpha": 30.0})
+        self.assertEqual(stats["projects"], {"Alpha": 10.0, BUCKET: 20.0})
         dumped = json.dumps(data, ensure_ascii=False)
         self.assertNotIn("spec mentions", dumped)
         self.assertNotIn("定稿", dumped)
@@ -425,8 +424,7 @@ class OrcaReviewTests(unittest.TestCase):
             self.config(), [(at(10), at(12, 30))], (at(10), at(12, 30))
         )
         stats = data["orca_attribution"]
-        self.assertEqual(stats["main_project"], "Beta")
-        self.assertEqual(stats["projects"], {"Beta": 130.0, BUCKET: 20.0})
+        self.assertEqual(stats["projects"], {"Beta": 30.0, BUCKET: 120.0})
         self.assertEqual(stats["mapped_seconds"], 1800)
         self.assertEqual(stats["unattributed_seconds"], 1200)
         dumped = json.dumps(data, ensure_ascii=False)

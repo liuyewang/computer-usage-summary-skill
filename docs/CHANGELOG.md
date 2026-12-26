@@ -4,6 +4,12 @@ This is a privacy-safe product and validation log. It records decisions and
 feedback themes, never ActivityWatch events, window titles, URLs, account
 names, local paths, or behavioral telemetry.
 
+## 2026-12-26 - v1.8.0 Waiting time no longer inflates a project
+
+- Orca foreground time outside task windows (dashboard/waiting) now stays in the `Orca（数字CEO）` bucket instead of being assigned to the day's largest mapped project. This removes the distortion where adding project keywords could flip the "main project" and push 2+ hours of waiting time onto it.
+- `orca_attribution` summary drops `main_project`; `projects`/`title_projects` only show real mapped projects (bucket excluded from 项目归因). The `Orca 归因` footer now reads 前台 / 任务窗内（已归项目）/ 看板等待不计项目 / 未映射任务. 归因范围 wording updated in review, weekly report and feishu notes.
+- Tests updated for the new attribution (`test_unique_task_window_and_waiting_stays_unattributed`, `test_no_task_coverage_stays_in_bucket`, etc.). 111 tests OK.
+
 ## 2026-12-26 - v1.7.1 Orca ledger rows classified by project
 
 - For Orca rows (判定 `任务匹配`), the ledger 事项 column now shows the project classification from the Orca task-window attribution — the dominant mapped project of the block (unattributed `Orca（数字CEO）` bucket excluded), falling back to `Orca` when nothing mapped. 匹配项目, 证据 and the `Orca 归因` footer stay as before; the 复盘结论 `主要时间投入` line follows the same label. The 归因范围 note now explains this.

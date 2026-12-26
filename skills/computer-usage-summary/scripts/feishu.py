@@ -273,7 +273,7 @@ def week_rows_for(report):
         "归因范围",
         "非网页浏览行按标题匹配；网页浏览行「事项」命中项目名或关键词时计入对应项目，未命中不计"
         + (
-            "；Orca 行按本地 Orca 任务窗口匹配，看板/等待归当天主项目，未映射归 Orca（数字CEO）"
+            "；Orca 行按本地 Orca 任务窗口匹配，事项写任务归到的项目；看板/等待与未映射任务时间归 Orca（数字CEO）"
             if any(
                 isinstance(day, dict) and day.get("orca_attribution")
                 for day in (report.get("days") or [])

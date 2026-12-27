@@ -61,7 +61,7 @@
 
 数据只在本机（ActivityWatch → 本地脚本，127.0.0.1）；只有你本人确认时才写入你的飞书表。
 
-**可选 Orca 任务归因**：本机有 Orca 时，配置 `orca_tasks`（只读 `orchestration.db`）可把 Orca 前台时间按任务窗口归到项目；`show_tasks: true` 时每日复盘多一段按时间排序的「Orca 任务」清单（时段｜状态｜标题），Orca 行的「事项」写归到的项目（示例项目等），看板/等待时间不摊给项目。还能读每个任务的执行者（agent / model / worktree）：每日复盘多一段「AI 协作（Orca）」——派活数、成功/失败、墙钟与覆盖、峰值并行、按执行者、按项目（项目优先按 worktree 路径归类），以及「你 vs AI」重叠分钟。任务标题只进本地报告，不上飞书表。
+**可选 Orca 任务归因**：本机有 Orca 时，配置 `orca_tasks`（只读 `orchestration.db`）可把 Orca 前台时间按任务窗口归到项目；`show_tasks: true` 时每日复盘多一段按时间排序的「Orca 任务」清单（时段｜状态｜标题），Orca 行的「事项」写归到的项目（示例项目等），看板/等待时间不摊给项目。还能读每个任务的执行者（agent / model / worktree）：每日复盘多一段「AI 协作（Orca）」——派活数、成功/失败、墙钟与覆盖、峰值并行、按执行者、按项目（项目优先按 worktree 路径归类），以及「你 vs AI」重叠分钟。另有可选 **Codex 会话统计**（`codex_tasks`，只读 `~/.codex/state_5.sqlite` 与 `thread_history`）：每日复盘多一段「AI 协作（Codex）」（会话/轮次、按项目、失败/中断），已自动排除计入 Orca 的会话、Guardian 复核和子代理，不读 prompt 或正文。任务标题只进本地报告，不上飞书表。
 
 ### 适合谁
 

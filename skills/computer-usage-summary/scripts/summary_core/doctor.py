@@ -155,6 +155,7 @@ def collect(now=None, hostname=None, requested_zone=None):
 
     config = os.path.expanduser("~/.config/computer-usage-summary/projects.json")
     orca_setting = None
+    codex_setting = None
     if os.path.isfile(config):
         try:
             with open(config, encoding="utf-8") as handle:
@@ -170,6 +171,9 @@ def collect(now=None, hostname=None, requested_zone=None):
             from .orca import parse_config
 
             orca_setting = parse_config(data.get("orca_tasks"))
+            from .codex import parse_config as parse_codex
+
+            codex_setting = parse_codex(data.get("codex_tasks"))
             known = {
                 "timezone",
                 "project_terms",
@@ -177,6 +181,7 @@ def collect(now=None, hostname=None, requested_zone=None):
                 "matter_summary",
                 "browser_topics",
                 "orca_tasks",
+                "codex_tasks",
                 "deny_apps",
                 "deny_domains",
             }
@@ -237,6 +242,43 @@ def collect(now=None, hostname=None, requested_zone=None):
                         "id": "orca",
                         "status": "ok",
                         "detail": f"Orca 任务库可读（{total_tasks} 个任务{extra}，仅用于项目映射，不写表）：{orca_setting['db']}",
+                    }
+                )
+
+    if codex_setting is not None:
+        from .codex import CodexUnavailable, count_threads
+
+        if not codex_setting["enabled"]:
+            checks.append(
+                {
+                    "id": "codex",
+                    "status": "info",
+                    "detail": "Codex 会话统计已关闭（codex_tasks.enabled=false）",
+                }
+            )
+        else:
+            try:
+                total_threads = count_threads(codex_setting["db"])
+            except CodexUnavailable as error:
+                checks.append(
+                    {
+                        "id": "codex",
+                        "status": "warn",
+                        "detail": f"Codex 会话库不可用（{error}）：{codex_setting['db']}",
+                    }
+                )
+                steps.append("检查 projects.json 的 codex_tasks.db 路径，或把 codex_tasks.enabled 改为 false")
+            else:
+                history_ok = bool(codex_setting.get("history")) and os.path.isfile(codex_setting["history"])
+                checks.append(
+                    {
+                        "id": "codex",
+                        "status": "ok" if history_ok else "warn",
+                        "detail": (
+                            f"Codex 会话库可读（{total_threads} 个会话"
+                            + ("，含轮次库" if history_ok else "，缺 thread_history 数据库，无法按轮次计时")
+                            + "）"
+                        ),
                     }
                 )
 

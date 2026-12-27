@@ -4,6 +4,12 @@ This is a privacy-safe product and validation log. It records decisions and
 feedback themes, never ActivityWatch events, window titles, URLs, account
 names, local paths, or behavioral telemetry.
 
+## 2026-12-27 - v1.10.0 Codex session log (optional)
+
+- New opt-in `codex_tasks` config (`db`, optional `history`, `show_tasks`) reads the local Codex `state_5.sqlite` (`threads`: id/title/cwd/source) and `thread_history_*.sqlite` (`thread_turns`: status/started_at/completed_at) read-only. No prompt/response text, no raw paths in output.
+- Daily review adds `## AI 协作（Codex）`: threads/turns, 轮次耗时合计 (sum of turn durations), coverage, peak parallel, failed/interrupted turns, per-project split (cwd path first, then title), excluded counts (Orca-relayed threads already counted in Orca 协作, Guardian reviews, subagent threads), and a you-vs-Codex overlap line. JSON adds `codex_threads`; range JSON keeps `days[].codex_threads` and adds `ai_codex` + a weekly line. `--doctor` gains a `codex` check.
+- Tests: 119 OK (`tests/test_codex.py`).
+
 ## 2026-12-27 - v1.9.1 Worker-table robustness
 
 - `orca._worker_rows` now returns `None` (skip the AI 协作 section) when the worker tables exist but cannot be queried (schema drift), instead of failing the whole Orca step with a warning; malformed or `null` `start_options` fall back to `agent = unknown`, `model = null`. Test: `test_worker_log_tolerates_malformed_options`. 115 tests OK.

@@ -141,3 +141,11 @@ When asked to keep optimizing without further prompting, cycle: pick a user-visi
 - Wall seconds are per-task durations clipped to the day and may overlap: always report `coverage_seconds` and `peak_parallel`, never present `wall_seconds` as worked time. Open tasks (`completed_at` empty, created inside the day) count as `open` with zero wall seconds. `active_overlap_seconds` / `away_seconds` intersect worker spans with ActivityWatch active/away intervals.
 - Titles stay local: `orca_workers.tasks[].title` is filled only when `orca_tasks.show_tasks` is true; the Feishu sheet never receives worker rows. `spec` and `result` are never SELECTed.
 - Tests: `test_worker_log_reports_agents_models_and_projects` (agent/model fallback, worktree-first project, peak parallel, markdown lines), plus range roll-up in `periods` (covered by existing weekly tests).
+
+## Codex session log (1.10.0)
+
+- `codex.thread_log(state_db, history_db, start, end, terms, safe, show_titles)` reads `threads` + `thread_turns` (read-only `mode=ro`), aggregates turns per thread (epoch-second timestamps), clips to the local day and computes wall = sum of turn durations, coverage = union of turn intervals, `peak_parallel` from turn intervals. A thread open all day therefore does not count as a full day of work.
+- Exclusions: `source` containing `guardian` or title `Guardian review` → `excluded.guardian`; other `subagent` sources → `excluded.subagent`; cwd under `/orca/` / `/.orca/` or Orca worker titles → `excluded.orca` (already counted in Orca 协作, avoids double counting). They never enter the per-project numbers.
+- Statuses: `thread_turns.status` is `completed` / `failed` / `interrupted` / `inProgress`; failed beats open beats completed for the thread status; `interrupted` is counted separately.
+- Privacy: only `id`, `title`, `cwd`, `source` and the four turn columns are read; titles appear in JSON only with `codex_tasks.show_tasks: true`; cwd paths never enter the output (project labels only); missing history DB → section skipped, `--doctor` warns.
+- Tests: `tests/test_codex.py` (config validation + history discovery, summary/exclusions/statuses, title gating, full review JSON + markdown).

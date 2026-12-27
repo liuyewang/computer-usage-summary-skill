@@ -7,7 +7,7 @@ import re
 import sys
 from collections import defaultdict
 
-from . import orca
+from . import codex, orca
 from .analytics import activity_patterns, long_gaps, task_overlap
 from .classify import classify_activity
 from .intervals import afk_intervals, overlap, parse_time
@@ -64,7 +64,7 @@ def _policy(config):
         raise ValueError(
             "配置里有未知字段："
             + "、".join(extra)
-            + "（支持 timezone / project_terms / project_aliases / matter_summary / browser_topics / orca_tasks / deny_apps / deny_domains；可先跑 --doctor 自检）"
+            + "（支持 timezone / project_terms / project_aliases / matter_summary / browser_topics / orca_tasks / codex_tasks / deny_apps / deny_domains；可先跑 --doctor 自检）"
         )
     apps, domains = [config.get(key, []) for key in ("deny_apps", "deny_domains")]
     if not all(isinstance(group, list) for group in (apps, domains)):
@@ -155,6 +155,7 @@ def build_review(args, start, end, zone, cache=None):
 
     topics = parse_topics(config.pop("browser_topics", []))
     orca_setting = orca.parse_config(config.pop("orca_tasks", None))
+    codex_setting = codex.parse_config(config.pop("codex_tasks", None))
     allowed = _policy(config)
     screen = _screen(_load(args.screen_time, "apps"), start.date(), allowed)
     evidence = _load(args.evidence, "events")
@@ -235,6 +236,36 @@ def build_review(args, start, end, zone, cache=None):
         except orca.OrcaUnavailable as error:
             if not any(str(error) in warning for warning in warnings):
                 warnings.append(f"Orca 任务库不可用（{error}），未列出 Orca 任务")
+    codex_threads = None
+    if codex_setting and codex_setting["enabled"]:
+        if not codex_setting.get("history"):
+            warnings.append("Codex 缺少 thread_history 数据库，未统计 Codex 协作")
+        try:
+            codex_threads = codex.thread_log(
+                codex_setting["db"],
+                codex_setting["history"],
+                start,
+                end,
+                terms,
+                _safe,
+                show_titles=bool(codex_setting.get("show_tasks")),
+            )
+        except codex.CodexUnavailable as error:
+            codex_threads = None
+            if not any(str(error) in warning for warning in warnings):
+                warnings.append(f"Codex 会话库不可用（{error}），未统计 Codex 协作")
+        if codex_threads and not (codex_threads.get("summary") or {}).get("threads"):
+            excluded = (codex_threads.get("summary") or {}).get("excluded") or {}
+            if not (excluded.get("orca") or excluded.get("guardian")):
+                codex_threads = None
+        if codex_threads:
+            codex_spans = codex_threads.pop("spans")
+            codex_threads["summary"]["active_overlap_seconds"] = round(
+                sum(overlap(left, right, active) for left, right in codex_spans), 3
+            )
+            codex_threads["summary"]["away_seconds"] = round(
+                sum(overlap(left, right, away) for left, right in codex_spans), 3
+            )
     orca_workers = None
     if orca_setting and orca_setting["enabled"]:
         try:
@@ -419,6 +450,7 @@ def build_review(args, start, end, zone, cache=None):
         "orca_attribution": orca_result["summary"] if orca_result else None,
         "orca_tasks": orca_task_log,
         "orca_workers": orca_workers,
+        "codex_threads": codex_threads,
         "skipped_session_files": skipped,
         "unassigned_seconds": max(
             0,
@@ -554,6 +586,65 @@ def render_review(data, fmt):
                 f"与 AI 任务重叠 {duration(summary.get('active_overlap_seconds', 0))}；"
                 f"AI 独立运行（你离开/不在）{duration(summary.get('away_seconds', 0))}"
             )
+    codex_data = data.get("codex_threads")
+    if codex_data:
+        summary = codex_data["summary"]
+        lines += ["", "## AI 协作（Codex）"]
+        if not summary["threads"]:
+            excluded = summary.get("excluded") or {}
+            bits = []
+            if excluded.get("orca"):
+                bits.append(f"Orca 相关 {excluded['orca']} 段（已计入 Orca 协作）")
+            if excluded.get("guardian"):
+                bits.append(f"Guardian 复核 {excluded['guardian']} 段")
+            if excluded.get("subagent"):
+                bits.append(f"子代理会话 {excluded['subagent']} 段")
+            lines.append("当天没有独立的 Codex 会话；已排除：" + "、".join(bits) + "。")
+            summary = None
+        if summary is None:
+            pass
+        else:
+            head = (
+                f"会话 {summary['threads']} 段 / {summary['turns']} 轮："
+                f"轮次耗时合计 {duration(summary['wall_seconds'])}，"
+                f"覆盖 {duration(summary['coverage_seconds'])}，峰值并行 {summary['peak_parallel']}"
+            )
+            if summary.get("failed_turns"):
+                head += f"；失败轮次 {summary['failed_turns']}"
+            if summary.get("interrupted_turns"):
+                head += f"；中断轮次 {summary['interrupted_turns']}"
+            if summary.get("open"):
+                head += f"；进行中会话 {summary['open']} 段"
+            lines.append(head + "。")
+            projects = summary.get("projects") or {}
+            if projects:
+                parts = [
+                    f"{label} {bucket['threads']} 段 / {bucket['turns']} 轮 {duration(bucket['wall_seconds'])}"
+                    for label, bucket in list(projects.items())[:8]
+                ]
+                lines.append("- 项目：" + " · ".join(parts))
+            excluded = summary.get("excluded") or {}
+            bits = []
+            if excluded.get("orca"):
+                bits.append(f"Orca 相关会话 {excluded['orca']} 段（已计入 Orca 协作）")
+            if excluded.get("guardian"):
+                bits.append(f"Guardian 复核 {excluded['guardian']} 段")
+            if excluded.get("subagent"):
+                bits.append(f"子代理会话 {excluded['subagent']} 段")
+            if bits:
+                lines.append("- 未计入：" + "、".join(bits))
+            if data.get("active_seconds") is not None:
+                lines.append(
+                    f"- 你：与 Codex 会话重叠 {duration(summary.get('active_overlap_seconds', 0))}；"
+                    f"Codex 独立运行（你离开/不在）{duration(summary.get('away_seconds', 0))}"
+                )
+            for item in codex_data.get("items") or []:
+                if not item.get("title"):
+                    continue
+                lines.append(
+                    f"- {item['start'][11:16]}–{item['end'][11:16]} | {item['turns']} 轮 | "
+                    f"{item['status']} | {item['project'] or '未映射'} | {item['title']}"
+                )
     if ai:
         lines += ["", "## AI 任务与设备状态"]
         if ai["tasks"]:

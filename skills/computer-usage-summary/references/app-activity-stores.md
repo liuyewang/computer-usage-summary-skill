@@ -10,7 +10,7 @@ A foreground app's window title is always just the app's own name (agent orchest
 - Open SQLite read-only: `sqlite3 "file:<path>?mode=ro" "..."`; never write, never copy the db into the repo or a report.
 - Convert stored timestamps to the review timezone before grouping by local day. Stores mix formats: UTC text (`2026-12-23 04:30`), ISO with `Z`, epoch milliseconds as float text.
 - Report per-day project counts + the covered time range and name the store that was read. Task counts × task duration is not wall time (tasks run in parallel) — say 「任务数 / 任务时长累计」, never present it as minutes worked.
-- A project-level split from such a record is a new data source; the approved v1.6.0 path is the opt-in `orca_tasks` config (`enabled` + `db`, read-only `mode=ro`) in `summary_core/orca.py`: task titles only map to `project_terms` keywords (never written to reports), Orca foreground seconds intersect completed task windows, and unmatched/uncovered time stays in the `Orca（数字CEO）` bucket or follows the day's main mapped project. `orca_tasks.show_tasks: true` is the only way task titles reach output: a local daily-review section and JSON array, never the Feishu sheet. Do not extend attribution to other apps.
+- A project-level split from such a record is a new data source; the approved v1.6.0 path is the opt-in `orca_tasks` config (`enabled` + `db`, read-only `mode=ro`) in `summary_core/orca.py`: task titles only map to `project_terms` keywords (never written to reports), Orca foreground seconds intersect completed task windows, and unmatched time and uncovered time stay in the `Orca（数字CEO）` bucket and are never assigned to a project (v1.8.0). `orca_tasks.show_tasks: true` is the only way task titles reach output: a local daily-review section and JSON array, never the Feishu sheet. Do not extend attribution to other apps.
 - If the user says the app is a cross-cutting tool (manages all projects, not a project itself), keep one standalone project label for it rather than splitting its minutes across projects.
 
 ## Observed store layout on macOS (verify paths before use)
@@ -23,5 +23,12 @@ Desktop agent orchestrator (Orca):
   - `runs(id, objective, created_at)` — one row per initiative (objective = initiative name).
 - `~/Library/Application Support/orca/agent-session-domain.db` (large): `journal_items` holds 100k+ rows and ~180 distinct `session_id`; use only `count(*)` / min-max `turn_completed_at` (epoch ms) as corroboration — do not dump content.
 - `~/.orca/` holds hooks, bot credentials and google tokens — not needed for activity breakdown.
+
+Codex (optional `codex_tasks`, v1.10.0):
+
+- `~/.codex/state_5.sqlite` → `threads(id, title, cwd, source, created_at, updated_at, tokens_used, …)` — only `id`, `title`, `cwd`, `source` are read.
+- `~/.codex/thread_history_*.sqlite` → `thread_turns(thread_id, turn_id, status, started_at, completed_at, duration_ms, …)` — only `thread_id`, `status`, `started_at`, `completed_at` (epoch seconds). `thread_items`/`item_json` (prompt or response text) are never read. `codex_tasks.history` can pin the file; otherwise the newest sibling is used.
+- `source` is plain text (`vscode`, `cli`, `exec`) or JSON-ish (`{"subagent":{"other":"guardian"}}`, `{"subagent":{"thread_spawn":…}}`). Guardian and other subagent threads are excluded from the numbers and reported in `excluded`; threads whose `cwd` is under `/orca/` or `/.orca/`, or whose title starts with the Orca worker prompt, count as Orca work instead of Codex.
+- Wall time is the sum of turn durations (started_at → completed_at) and parallel threads overlap. A turn without `completed_at` (`inProgress`) adds zero wall seconds; `interrupted` is counted separately.
 - Orca's ActivityWatch window title is literally `Orca`; a row where Orca is the top app is an app-name-only bucket.
 - Orca only has tasks from the moment the user started dispatching work; earlier foreground time with zero tasks is setup/trial, say so instead of calling it work.

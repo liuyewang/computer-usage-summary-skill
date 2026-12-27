@@ -185,6 +185,7 @@ def history(args, start, end, zone):
     config.pop("matter_summary", None)
     config.pop("browser_topics", None)
     config.pop("orca_tasks", None)
+    config.pop("codex_tasks", None)
     allowed = _policy(config)
     query = args.keyword.strip().casefold()
     if not query:

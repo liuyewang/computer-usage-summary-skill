@@ -28,6 +28,7 @@ Codex (optional `codex_tasks`, v1.10.0):
 
 - `~/.codex/state_5.sqlite` → `threads(id, title, cwd, source, created_at, updated_at, tokens_used, …)` — only `id`, `title`, `cwd`, `source` are read.
 - `~/.codex/thread_history_*.sqlite` → `thread_turns(thread_id, turn_id, status, started_at, completed_at, duration_ms, …)` — only `thread_id`, `status`, `started_at`, `completed_at` (epoch seconds). `thread_items`/`item_json` (prompt or response text) are never read. `codex_tasks.history` can pin the file; otherwise the newest sibling is used.
+- `projects(id, name)` + `project_roots(project_id, position, path)` — Codex's own project folders; used only as a fallback label when no `project_terms` hit matches the cwd (loose name match, else the Codex project name).
 - `source` is plain text (`vscode`, `cli`, `exec`) or JSON-ish (`{"subagent":{"other":"guardian"}}`, `{"subagent":{"thread_spawn":…}}`). Guardian and other subagent threads are excluded from the numbers and reported in `excluded`; threads whose `cwd` is under `/orca/` or `/.orca/`, or whose title starts with the Orca worker prompt, count as Orca work instead of Codex.
 - Wall time is the sum of turn durations (started_at → completed_at) and parallel threads overlap. A turn without `completed_at` (`inProgress`) adds zero wall seconds; `interrupted` is counted separately.
 - Orca's ActivityWatch window title is literally `Orca`; a row where Orca is the top app is an app-name-only bucket.

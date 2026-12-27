@@ -123,6 +123,61 @@ class CodexLogTests(unittest.TestCase):
         )
         self.assertTrue(all(item["title"] is None for item in log["items"]))
 
+    def test_codex_projects_fallback(self):
+        folder = self.folder / "pf"
+        folder.mkdir()
+        state = str(folder / "state_5.sqlite")
+        history = str(folder / "thread_history_1.sqlite")
+        connection = sqlite3.connect(state)
+        connection.executescript(
+            "CREATE TABLE threads (id TEXT, title TEXT, cwd TEXT, source TEXT);"
+            "CREATE TABLE projects (id TEXT, name TEXT);"
+            "CREATE TABLE project_roots (project_id TEXT, path TEXT);"
+        )
+        connection.execute(
+            "INSERT INTO projects VALUES ('p1', '文化科普站(tellmewhy)'), ('p2', '鱼塘')"
+        )
+        connection.executemany(
+            "INSERT INTO project_roots VALUES (?, ?)",
+            [("p1", "/Users/x/Documents/文化科普站(tellmewhy)"), ("p2", "/Users/x/Documents/鱼塘")],
+        )
+        connection.executemany(
+            "INSERT INTO threads VALUES (?, ?, ?, ?)",
+            [
+                ("a", "随便聊聊", "/Users/x/Documents/文化科普站(tellmewhy)/app", "vscode"),
+                ("b", "另一件事", "/Users/x/Documents/鱼塘/src", "vscode"),
+            ],
+        )
+        connection.commit()
+        connection.close()
+        turns = sqlite3.connect(history)
+        turns.execute(
+            "CREATE TABLE thread_turns (thread_id TEXT, status TEXT, started_at INTEGER, completed_at INTEGER)"
+        )
+        turns.executemany(
+            "INSERT INTO thread_turns VALUES (?, ?, ?, ?)",
+            [
+                ("a", "completed", stamp(at(10)), stamp(at(10, 20))),
+                ("b", "completed", stamp(at(11)), stamp(at(11, 10))),
+            ],
+        )
+        turns.commit()
+        turns.close()
+        log = codex.thread_log(
+            state,
+            history,
+            at(0),
+            at(23, 59, day=3),
+            {"文化科普站": ["文化科普站"]},
+            lambda value: value,
+            show_titles=True,
+        )
+        items = {item["title"]: item for item in log["items"]}
+        self.assertEqual(items["随便聊聊"]["project"], "文化科普站")
+        self.assertEqual(items["随便聊聊"]["project_source"], "path")
+        self.assertEqual(items["另一件事"]["project"], "鱼塘")
+        self.assertEqual(items["另一件事"]["project_source"], "codex_project")
+
     def test_review_adds_codex_section_and_json(self):
         config_path = self.folder / "projects.json"
         payload = {
@@ -184,7 +239,7 @@ class CodexLogTests(unittest.TestCase):
         text = output.getvalue()
         self.assertIn("## AI 协作（Codex）", text)
         self.assertIn("会话 3 段 / 5 轮", text)
-        self.assertIn("- 未计入：Orca 相关会话 1 段（已计入 Orca 协作）、Guardian 复核 1 段、子代理会话 1 段", text)
+        self.assertIn("- 未计入：Orca 相关会话 1 段（今天没有 Orca 协作统计）、Guardian 复核 1 段、子代理会话 1 段", text)
         self.assertIn("10:00–10:45 | 2 轮 | completed | Beta | Alpha 站内改造", text)
 
 

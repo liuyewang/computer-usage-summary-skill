@@ -9,10 +9,11 @@ turns it took. Titles stay in memory unless the private config opts in with
 import datetime as dt
 import glob
 import os
+import re
 import sqlite3
 
 from .intervals import merge_intervals
-from .orca import _path_project, _unique_project, _uri
+from .orca import BUCKET, _path_project, _unique_project, _uri
 
 TITLE_LIMIT = 80
 
@@ -61,6 +62,52 @@ def parse_config(value):
         "history": history_db,
         "show_tasks": show_tasks,
     }
+
+
+def _norm(text):
+    """Loose comparable form for project names (spaces, dashes, brackets)."""
+    return re.sub(r"\s+", "", re.sub(r"[\-—–_/·、（）()\[\]【】]+", " ", text)).casefold()
+
+
+def _match_label(name, labels):
+    """Configured project label matching a Codex project name, else None."""
+    norm = _norm(name)
+    if not norm:
+        return None
+    exact = [label for label in labels if _norm(label) == norm]
+    if len(exact) == 1:
+        return exact[0]
+    partial = [
+        label
+        for label in labels
+        if _norm(label) and (_norm(label) in norm or norm in _norm(label))
+    ]
+    return partial[0] if len(partial) == 1 else None
+
+
+def _codex_projects(connection):
+    """List of (root path, project name) from Codex's own project table."""
+    try:
+        rows = connection.execute(
+            "SELECT pr.path, p.name FROM project_roots pr"
+            " JOIN projects p ON p.id = pr.project_id"
+        ).fetchall()
+    except sqlite3.Error:
+        return []
+    pairs = [
+        (str(path).replace("\\", "/").rstrip("/"), str(name))
+        for path, name in rows
+        if isinstance(path, str) and isinstance(name, str)
+    ]
+    return sorted(pairs, key=lambda pair: -len(pair[0]))
+
+
+def _codex_project(cwd, pairs):
+    """Longest Codex project root containing cwd (or None)."""
+    for root, name in pairs:
+        if root and (cwd == root or cwd.startswith(root + "/")):
+            return name
+    return None
 
 
 def _connect(path, label):
@@ -116,6 +163,7 @@ def thread_log(state_db, history_db, start, end, terms, safe=None, show_titles=F
     state = _connect(state_db, "会话库")
     try:
         rows = state.execute("SELECT id, title, cwd, source FROM threads").fetchall()
+        project_pairs = _codex_projects(state)
     except sqlite3.Error as error:
         raise CodexUnavailable("会话表结构变化") from error
     finally:
@@ -134,6 +182,7 @@ def thread_log(state_db, history_db, start, end, terms, safe=None, show_titles=F
         history.close()
 
     markers = patterns(terms, safe) if terms else {}
+    labels = [label for label in markers if label != BUCKET] if markers else []
     by_thread = {}
     for thread_id, status, started, completed in turns:
         if not isinstance(started, (int, float)):
@@ -194,6 +243,11 @@ def thread_log(state_db, history_db, start, end, terms, safe=None, show_titles=F
                 turn_intervals.append(interval)
         project = _path_project(cwd, markers)
         source_label = "path" if project else "none"
+        if not project and project_pairs:
+            codex_name = _codex_project(cwd, project_pairs)
+            if codex_name:
+                project = _match_label(codex_name, labels) or codex_name[:30]
+                source_label = "codex_project"
         if not project:
             project = _unique_project(title, markers)
             source_label = "title" if project else "none"

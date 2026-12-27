@@ -518,7 +518,7 @@ def render_review(data, fmt):
     ai = data["ai_overlap"]
     tasks = data.get("orca_tasks")
     workers = data.get("orca_workers")
-    if tasks is not None:
+    if tasks:
         counts = {}
         for task in tasks:
             counts[task["status"]] = counts.get(task["status"], 0) + 1
@@ -526,8 +526,6 @@ def render_review(data, fmt):
         parts = [f"{name} {counts.pop(name)}" for name in order if name in counts]
         parts += [f"{name} {count}" for name, count in sorted(counts.items())]
         lines += ["", f"## Orca 任务（{len(tasks)} 条" + ("：" + " · ".join(parts) if parts else "") + "）"]
-        if not tasks:
-            lines.append("当天没有 Orca 任务记录。")
         who_by_key = {}
         if workers:
             for item in workers.get("tasks") or []:
@@ -594,11 +592,16 @@ def render_review(data, fmt):
             excluded = summary.get("excluded") or {}
             bits = []
             if excluded.get("orca"):
-                bits.append(f"Orca 相关 {excluded['orca']} 段（已计入 Orca 协作）")
+                note = "已计入 Orca 协作" if workers else "今天没有 Orca 协作统计"
+                bits.append(f"Orca 相关 {excluded['orca']} 段（{note}）")
             if excluded.get("guardian"):
                 bits.append(f"Guardian 复核 {excluded['guardian']} 段")
             if excluded.get("subagent"):
                 bits.append(f"子代理会话 {excluded['subagent']} 段")
+            bits = [
+                piece.replace("（已计入 Orca 协作）", "（已计入 Orca 协作）" if workers else "（未计入统计）")
+                for piece in bits
+            ]
             lines.append("当天没有独立的 Codex 会话；已排除：" + "、".join(bits) + "。")
             summary = None
         if summary is None:
@@ -626,7 +629,8 @@ def render_review(data, fmt):
             excluded = summary.get("excluded") or {}
             bits = []
             if excluded.get("orca"):
-                bits.append(f"Orca 相关会话 {excluded['orca']} 段（已计入 Orca 协作）")
+                note = "已计入 Orca 协作" if workers else "今天没有 Orca 协作统计"
+                bits.append(f"Orca 相关会话 {excluded['orca']} 段（{note}）")
             if excluded.get("guardian"):
                 bits.append(f"Guardian 复核 {excluded['guardian']} 段")
             if excluded.get("subagent"):
@@ -641,8 +645,11 @@ def render_review(data, fmt):
             for item in codex_data.get("items") or []:
                 if not item.get("title"):
                     continue
+                finish = item["end"][11:16]
+                if finish == "00:00":
+                    finish = "24:00"
                 lines.append(
-                    f"- {item['start'][11:16]}–{item['end'][11:16]} | {item['turns']} 轮 | "
+                    f"- {item['start'][11:16]}–{finish} | {item['turns']} 轮 | "
                     f"{item['status']} | {item['project'] or '未映射'} | {item['title']}"
                 )
     if ai:

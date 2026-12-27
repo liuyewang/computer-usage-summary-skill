@@ -4,6 +4,12 @@ This is a privacy-safe product and validation log. It records decisions and
 feedback themes, never ActivityWatch events, window titles, URLs, account
 names, local paths, or behavioral telemetry.
 
+## 2026-12-27 - v1.11.0 Codex project fallback + quieter pre-Orca days
+
+- Codex project labels fall back to Codex's own `projects`/`project_roots` (longest root prefix → project name, loose-matched to a configured label, else the Codex project name; `project_source = codex_project`), so most threads that used to be 未映射 now show a project.
+- Days before Orca was used no longer print an empty `## Orca 任务（0 条）` section, and a Codex thread under an orca cwd is described as 「未计入统计」 when that day has no Orca collaboration numbers. Codex detail lines show `24:00` for a day-clipped end.
+- Tests: 119 OK.
+
 ## 2026-12-27 - v1.10.0 Codex session log (optional)
 
 - New opt-in `codex_tasks` config (`db`, optional `history`, `show_tasks`) reads the local Codex `state_5.sqlite` (`threads`: id/title/cwd/source) and `thread_history_*.sqlite` (`thread_turns`: status/started_at/completed_at) read-only. No prompt/response text, no raw paths in output.

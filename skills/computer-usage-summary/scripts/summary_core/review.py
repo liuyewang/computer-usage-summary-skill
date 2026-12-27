@@ -10,7 +10,7 @@ from collections import defaultdict
 from . import orca
 from .analytics import activity_patterns, long_gaps, task_overlap
 from .classify import classify_activity
-from .intervals import afk_intervals, parse_time
+from .intervals import afk_intervals, overlap, parse_time
 from .keywords import attribute, attribute_topics
 from .ledger import TYPES, groups as ledger_groups, markdown, rows_for
 from .models import format_duration
@@ -235,6 +235,31 @@ def build_review(args, start, end, zone, cache=None):
         except orca.OrcaUnavailable as error:
             if not any(str(error) in warning for warning in warnings):
                 warnings.append(f"Orca 任务库不可用（{error}），未列出 Orca 任务")
+    orca_workers = None
+    if orca_setting and orca_setting["enabled"]:
+        try:
+            orca_workers = orca.worker_log(
+                orca_setting["db"],
+                start,
+                end,
+                terms,
+                _safe,
+                show_titles=bool(orca_setting.get("show_tasks")),
+            )
+        except orca.OrcaUnavailable as error:
+            orca_workers = None
+            if not any(str(error) in warning for warning in warnings):
+                warnings.append(f"Orca 任务库不可用（{error}），未统计 AI 协作")
+        if orca_workers and not (orca_workers.get("summary") or {}).get("tasks"):
+            orca_workers = None
+        if orca_workers:
+            worker_spans = orca_workers.pop("spans")
+            orca_workers["summary"]["active_overlap_seconds"] = round(
+                sum(overlap(left, right, active) for left, right in worker_spans), 3
+            )
+            orca_workers["summary"]["away_seconds"] = round(
+                sum(overlap(left, right, away) for left, right in worker_spans), 3
+            )
     title_projects = (
         attribute(
             terms, visible, active, start, end, patterns["blocks"], _safe, orca_spans
@@ -393,6 +418,7 @@ def build_review(args, start, end, zone, cache=None):
         "title_projects": title_projects,
         "orca_attribution": orca_result["summary"] if orca_result else None,
         "orca_tasks": orca_task_log,
+        "orca_workers": orca_workers,
         "skipped_session_files": skipped,
         "unassigned_seconds": max(
             0,
@@ -459,6 +485,7 @@ def render_review(data, fmt):
             lines.append(f"- {gap['start'][11:19]}–{gap['end'][11:19]} · {label}")
     ai = data["ai_overlap"]
     tasks = data.get("orca_tasks")
+    workers = data.get("orca_workers")
     if tasks is not None:
         counts = {}
         for task in tasks:
@@ -469,11 +496,64 @@ def render_review(data, fmt):
         lines += ["", f"## Orca 任务（{len(tasks)} 条" + ("：" + " · ".join(parts) if parts else "") + "）"]
         if not tasks:
             lines.append("当天没有 Orca 任务记录。")
+        who_by_key = {}
+        if workers:
+            for item in workers.get("tasks") or []:
+                if item.get("title"):
+                    who_by_key[(item["start"], item["end"], item["title"])] = item
         for task in tasks:
             begin = task["start"][11:16]
             span = begin + "–" + (task["end"][11:16] if task.get("end") else "进行中")
             mark = " ✗" if task["status"] == "failed" else (" ▶" if task["status"] == "dispatched" else "")
-            lines.append(f"- {span} | {task['status']}{mark} | {task['title']}")
+            who = who_by_key.get((task["start"], task.get("end"), task["title"]))
+            label = ""
+            if who:
+                label = who["agent"] + (" / " + who["project"] if who.get("project") else "")
+            lines.append(
+                f"- {span} | {task['status']}{mark} | " + (f"{label} | " if label else "") + task["title"]
+            )
+    if workers:
+        summary = workers["summary"]
+        lines += ["", "## AI 协作（Orca）"]
+        head = f"派活 {summary['tasks']} 次：成功 {summary['completed']} · 失败 {summary['failed']}"
+        if summary.get("open"):
+            head += f" · 进行中 {summary['open']}"
+        head += (
+            f"；任务墙钟 {duration(summary['wall_seconds'])}，"
+            f"覆盖 {duration(summary['coverage_seconds'])}，峰值并行 {summary['peak_parallel']}。"
+        )
+        lines.append(head)
+        agents = summary.get("agents") or {}
+        if agents:
+            lines.append(
+                "- 执行者："
+                + " · ".join(
+                    f"{name} {bucket['tasks']} 次 {duration(bucket['wall_seconds'])}"
+                    + (f"（失败 {bucket['failed']}）" if bucket.get("failed") else "")
+                    for name, bucket in agents.items()
+                )
+            )
+        projects = summary.get("projects") or {}
+        if projects:
+            parts = []
+            for label, bucket in list(projects.items())[:8]:
+                who = "、".join(
+                    f"{name} {count}"
+                    for name, count in sorted(
+                        bucket.get("agents", {}).items(), key=lambda item: -item[1]
+                    )
+                )
+                parts.append(
+                    f"{label} {bucket['tasks']} 次 {duration(bucket['wall_seconds'])}"
+                    + (f"（{who}）" if who else "")
+                )
+            lines.append("- 项目：" + " · ".join(parts))
+        if data.get("active_seconds") is not None:
+            lines.append(
+                f"- 你：AW 前台活跃 {duration(data['active_seconds'])}；"
+                f"与 AI 任务重叠 {duration(summary.get('active_overlap_seconds', 0))}；"
+                f"AI 独立运行（你离开/不在）{duration(summary.get('away_seconds', 0))}"
+            )
     if ai:
         lines += ["", "## AI 任务与设备状态"]
         if ai["tasks"]:

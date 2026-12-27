@@ -6,6 +6,7 @@ for matching and are never returned, logged or written into any report.
 """
 
 import datetime as dt
+import json
 import os
 import re
 import sqlite3
@@ -288,3 +289,257 @@ def day_tasks(path, start, end, safe=None):
             }
         )
     return sorted(rows, key=lambda row: row["start"])
+
+
+def _opened_at(created):
+    """Parse tasks.created_at (UTC text) into an aware datetime."""
+    if not isinstance(created, str) or not created.strip():
+        return None
+    try:
+        return dt.datetime.strptime(created.strip(), "%Y-%m-%d %H:%M:%S").replace(
+            tzinfo=dt.timezone.utc
+        )
+    except ValueError:
+        try:
+            moment = parse_time(created.strip())
+        except (ValueError, TypeError, OverflowError):
+            return None
+        return moment if moment.tzinfo is not None else None
+
+
+def _closed_at(opened, completed):
+    """Parse tasks.completed_at (ISO Z); None when empty, naive or not after start."""
+    if not isinstance(completed, str) or not completed.strip():
+        return None
+    try:
+        closed = parse_time(completed.strip())
+    except (ValueError, TypeError, OverflowError):
+        return None
+    if closed.tzinfo is None or closed <= opened:
+        return None
+    return closed
+
+
+def _worker_meta(options, dock_model):
+    """Agent, model and worktree from worker_dispatches.start_options JSON."""
+    agent, model, worktree = None, dock_model if isinstance(dock_model, str) else None, None
+    data = None
+    if isinstance(options, str) and options.strip():
+        try:
+            data = json.loads(options)
+        except ValueError:
+            data = None
+    if isinstance(data, dict):
+        if isinstance(data.get("agent"), str) and data["agent"].strip():
+            agent = data["agent"].strip()
+        launch = data.get("launch")
+        if isinstance(launch, dict):
+            for key in ("effective", "requested"):
+                block = launch.get(key)
+                if not isinstance(block, dict):
+                    continue
+                if not agent:
+                    candidate = block.get("agent")
+                    if isinstance(candidate, str) and candidate.strip():
+                        agent = candidate.strip()
+                if not model:
+                    candidate = block.get("model")
+                    if isinstance(candidate, str) and candidate.strip():
+                        model = candidate.strip()
+        worktree = data.get("worktree") if isinstance(data.get("worktree"), str) else None
+    return agent or "unknown", model, worktree
+
+
+def _worktree_path(worktree):
+    """Filesystem path inside a worktree descriptor, else None."""
+    if not isinstance(worktree, str) or not worktree.strip():
+        return None
+    text = worktree.strip()
+    if "::" in text:
+        text = text.split("::", 1)[1]
+    elif text.startswith("path:"):
+        text = text[5:]
+    if not text or text in ("current", "new-child") or text.startswith(("id:", "folder:")):
+        return None
+    return text if ("/" in text or "\\" in text) else None
+
+
+def _path_project(path_text, markers):
+    """Unique non-bucket project hit inside a worktree path, else None."""
+    if not path_text or not markers:
+        return None
+    hits = {
+        label
+        for label, pattern in markers.items()
+        if label != BUCKET and pattern.search(path_text)
+    }
+    return next(iter(hits)) if len(hits) == 1 else None
+
+
+def _worker_rows(path):
+    """Task rows with worker identity; None when the store lacks worker tables."""
+    connection = _connect(path)
+    try:
+        names = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
+        if not {"dispatch_contexts", "worker_dispatches"} <= names:
+            return None
+        dock = "worker_dock_facts" in names
+        sql = (
+            "SELECT coalesce(t.task_title, t.display_name), t.created_at, t.completed_at,"
+            " t.status, d.status, d.failure_count, w.start_options"
+            + (", f.model" if dock else ", NULL")
+            + " FROM tasks t"
+            " LEFT JOIN dispatch_contexts d ON d.task_id = t.id"
+            " LEFT JOIN worker_dispatches w ON w.dispatch_id = d.id"
+            + (" LEFT JOIN worker_dock_facts f ON f.dispatch_id = d.id" if dock else "")
+        )
+        return connection.execute(sql).fetchall()
+    except sqlite3.Error as error:
+        raise OrcaUnavailable("任务表结构变化") from error
+    finally:
+        connection.close()
+
+
+def worker_support(path):
+    """True when the store exposes dispatch/worker tables (agent + model)."""
+    connection = _connect(path)
+    try:
+        names = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
+        return {"dispatch_contexts", "worker_dispatches"} <= names
+    except sqlite3.Error:
+        return False
+    finally:
+        connection.close()
+
+
+def peak_count(intervals):
+    """Largest number of intervals covering one instant."""
+    points = []
+    for left, right in intervals:
+        points.append((left, 1))
+        points.append((right, -1))
+    points.sort(key=lambda item: (item[0], item[1]))
+    current = best = 0
+    for _moment, delta in points:
+        current += delta
+        best = max(best, current)
+    return best
+
+
+def worker_log(path, start, end, terms, safe=None, show_titles=False):
+    """Per-task worker identity (agent/model/project) and a roll-up for the day.
+
+    Returns None when the local store has no dispatch/worker tables (older
+    Orca builds) so callers can skip the section. Titles only when show_titles.
+    """
+    from .keywords import patterns
+
+    rows = _worker_rows(path)
+    if rows is None:
+        return None
+    markers = patterns(terms, safe) if terms else {}
+    zone = start.tzinfo
+    entries = []
+    intervals = []
+    for title, created, completed, status, _dstatus, failures, options, model in rows:
+        title = title.strip() if isinstance(title, str) else ""
+        if not title or title == "New messages":
+            continue
+        opened = _opened_at(created)
+        if opened is None:
+            continue
+        closed = _closed_at(opened, completed)
+        if closed is None:
+            if opened < start or opened >= end:
+                continue
+        elif opened >= end or closed <= start:
+            continue
+        agent, model, worktree = _worker_meta(options, model)
+        project = _path_project(_worktree_path(worktree), markers)
+        source = "worktree" if project else "none"
+        if not project:
+            project = _unique_project(title, markers)
+            source = "title" if project else "none"
+        seconds = 0.0
+        if closed is not None:
+            left, right = max(opened, start), min(closed, end)
+            seconds = max(0.0, (right - left).total_seconds())
+            if seconds:
+                intervals.append((left, right))
+        label = (status or "").strip() or "unknown"
+        entries.append(
+            {
+                "title": (safe(title) if safe else title[:120]) if show_titles else None,
+                "start": opened.astimezone(zone).isoformat(),
+                "end": closed.astimezone(zone).isoformat() if closed else None,
+                "status": label,
+                "agent": agent,
+                "model": model,
+                "project": project,
+                "project_source": source,
+                "seconds": round(seconds, 3),
+                "failed": label == "failed" or bool(failures),
+            }
+        )
+    entries.sort(key=lambda entry: entry["start"])
+    agents = {}
+    projects = {}
+    for entry in entries:
+        agent = entry["agent"]
+        bucket = agents.setdefault(
+            agent,
+            {"tasks": 0, "completed": 0, "failed": 0, "open": 0, "wall_seconds": 0.0},
+        )
+        bucket["tasks"] += 1
+        if entry["status"] == "completed":
+            bucket["completed"] += 1
+        elif entry["failed"]:
+            bucket["failed"] += 1
+        else:
+            bucket["open"] += 1
+        bucket["wall_seconds"] += entry["seconds"]
+        label = entry["project"] or "未映射"
+        project = projects.setdefault(
+            label,
+            {"tasks": 0, "completed": 0, "failed": 0, "wall_seconds": 0.0, "agents": {}},
+        )
+        project["tasks"] += 1
+        if entry["status"] == "completed":
+            project["completed"] += 1
+        elif entry["failed"]:
+            project["failed"] += 1
+        project["wall_seconds"] += entry["seconds"]
+        project["agents"][agent] = project["agents"].get(agent, 0) + 1
+    for bucket in list(agents.values()) + list(projects.values()):
+        bucket["wall_seconds"] = round(bucket["wall_seconds"], 3)
+    spans = merge_intervals(intervals)
+    summary = {
+        "tasks": len(entries),
+        "completed": sum(1 for e in entries if e["status"] == "completed"),
+        "failed": sum(1 for e in entries if e["failed"] and e["status"] != "completed"),
+        "open": sum(
+            1 for e in entries if e["status"] != "completed" and not e["failed"]
+        ),
+        "wall_seconds": round(sum(e["seconds"] for e in entries), 3),
+        "coverage_seconds": round(sum((b - a).total_seconds() for a, b in spans), 3),
+        "peak_parallel": peak_count(intervals),
+        "agents": dict(sorted(agents.items(), key=lambda item: (-item[1]["tasks"], item[0]))),
+        "projects": dict(
+            sorted(projects.items(), key=lambda item: (-item[1]["wall_seconds"], item[0]))
+        ),
+        "first_start": entries[0]["start"] if entries else None,
+        "last_end": max(
+            (e["end"] for e in entries if e["end"]), default=None
+        ),
+    }
+    return {"tasks": entries, "summary": summary, "spans": spans}

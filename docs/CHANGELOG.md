@@ -4,6 +4,14 @@ This is a privacy-safe product and validation log. It records decisions and
 feedback themes, never ActivityWatch events, window titles, URLs, account
 names, local paths, or behavioral telemetry.
 
+## 2026-12-27 - v1.9.0 Orca worker identity and AI collaboration section
+
+- Reads Orca executor info: `dispatch_contexts` + `worker_dispatches.start_options` (`agent`, `worktree`, `launch` fallbacks) + optional `worker_dock_facts.model`. Per-task `agent` (codex / kimi / hermes / grok / unknown) and `model`.
+- Project classification for worker tasks: worktree path first (unique `project_terms` hit), then task title, else 未映射; `project_source` records which won.
+- Daily review adds `## AI 协作（Orca）`: 派活次数（成功/失败/进行中）, 任务墙钟 vs 覆盖时段, 峰值并行, 按执行者, 按项目, plus a 你 vs AI line (AW 前台活跃 / 与 AI 任务重叠 / AI 独立运行). `## Orca 任务` lines now show `agent / project` when known. JSON adds `orca_workers` (tasks + summary); range JSON keeps `days[].orca_workers` and adds `ai_workers` + a weekly `AI 协作（Orca）` line.
+- Tries to keep privacy: titles only with `show_tasks: true`, never in Feishu rows; `spec`/`result` never read. Missing worker tables skip the section; `--doctor` reports whether executor tables exist.
+- Tests: 114 OK (`test_worker_log_reports_agents_models_and_projects`).
+
 ## 2026-12-26 - v1.8.2 Windows CI fix
 
 - The doctor Orca test mocked `expanduser` by replacing every `~` in a path, which mangled Windows short temp paths (`RUNNER~1`) and made the Orca store look missing; the mock now expands only a leading `~`. No product behaviour change beyond v1.8.1.

@@ -226,11 +226,17 @@ def collect(now=None, hostname=None, requested_zone=None):
                     "检查 projects.json 的 orca_tasks.db 路径，或把 orca_tasks.enabled 改为 false"
                 )
             else:
+                try:
+                    from .orca import worker_support
+
+                    extra = "，含执行者信息" if worker_support(orca_setting["db"]) else "，无执行者表（AI 协作只能按未知计）"
+                except Exception:
+                    extra = ""
                 checks.append(
                     {
                         "id": "orca",
                         "status": "ok",
-                        "detail": f"Orca 任务库可读（{total_tasks} 个任务，仅用于项目映射，不写表）：{orca_setting['db']}",
+                        "detail": f"Orca 任务库可读（{total_tasks} 个任务{extra}，仅用于项目映射，不写表）：{orca_setting['db']}",
                     }
                 )
 

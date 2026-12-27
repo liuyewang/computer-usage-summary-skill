@@ -518,6 +518,78 @@ class OrcaReviewTests(unittest.TestCase):
         self.assertIn("进行中", text)
         self.assertNotIn("New messages", text)
 
+    def test_worker_log_reports_agents_models_and_projects(self):
+        make_db(
+            self.db,
+            [
+                ("t1", "Alpha 标题任务", utc_text(at(10)), utc_iso(at(10, 30))),
+                ("t2", "Alpha 标题二", utc_text(at(10, 20)), utc_iso(at(10, 40))),
+                ("t3", "Beta 在途任务", utc_text(at(12)), None),
+            ],
+        )
+        connection = sqlite3.connect(self.db)
+        for ident, status in (("t1", "completed"), ("t2", "failed"), ("t3", "dispatched")):
+            connection.execute("UPDATE tasks SET status=? WHERE id=?", (status, ident))
+        connection.execute(
+            "CREATE TABLE dispatch_contexts (id TEXT, task_id TEXT, status TEXT, failure_count INTEGER)"
+        )
+        connection.execute(
+            "CREATE TABLE worker_dispatches (dispatch_id TEXT, start_options TEXT)"
+        )
+        connection.execute("CREATE TABLE worker_dock_facts (dispatch_id TEXT, model TEXT)")
+        connection.executemany(
+            "INSERT INTO dispatch_contexts VALUES (?, ?, ?, ?)",
+            [("d1", "t1", "completed", 0), ("d2", "t2", "failed", 1), ("d3", "t3", "dispatched", 0)],
+        )
+        connection.executemany(
+            "INSERT INTO worker_dispatches VALUES (?, ?)",
+            [
+                ("d1", json.dumps({"agent": "codex", "worktree": "id:x::/Users/x/orca/workspaces/Beta/proj"})),
+                (
+                    "d2",
+                    json.dumps(
+                        {
+                            "agent": None,
+                            "worktree": "new-child",
+                            "launch": {"effective": {"agent": "kimi", "model": "kimi-m"}},
+                        }
+                    ),
+                ),
+                ("d3", json.dumps({"agent": "hermes", "worktree": "current"})),
+            ],
+        )
+        connection.executemany("INSERT INTO worker_dock_facts VALUES (?, ?)", [("d1", "gpt-dock")])
+        connection.commit()
+        connection.close()
+        config = self.config()
+        config["orca_tasks"]["show_tasks"] = True
+        data = self.run_review(config, [(at(10), at(12, 30))], (at(10), at(12, 30)))
+        workers = data["orca_workers"]
+        self.assertIsNotNone(workers)
+        summary = workers["summary"]
+        self.assertEqual(summary["tasks"], 3)
+        self.assertEqual(summary["completed"], 1)
+        self.assertEqual(summary["failed"], 1)
+        self.assertEqual(summary["open"], 1)
+        self.assertEqual(sorted(summary["agents"]), ["codex", "hermes", "kimi"])
+        self.assertEqual(summary["agents"]["codex"]["wall_seconds"], 1800)
+        self.assertEqual(summary["peak_parallel"], 2)
+        by_title = {task["title"]: task for task in workers["tasks"]}
+        self.assertEqual(by_title["Alpha 标题任务"]["project"], "Beta")
+        self.assertEqual(by_title["Alpha 标题任务"]["project_source"], "worktree")
+        self.assertEqual(by_title["Alpha 标题任务"]["model"], "gpt-dock")
+        self.assertEqual(by_title["Alpha 标题二"]["project"], "Alpha")
+        self.assertEqual(by_title["Alpha 标题二"]["project_source"], "title")
+        self.assertEqual(by_title["Alpha 标题二"]["agent"], "kimi")
+        self.assertEqual(by_title["Alpha 标题二"]["model"], "kimi-m")
+        self.assertIsNone(by_title["Beta 在途任务"]["end"])
+        text = self.run_review(
+            config, [(at(10), at(12, 30))], (at(10), at(12, 30)), fmt="markdown"
+        )
+        self.assertIn("## AI 协作（Orca）", text)
+        self.assertIn("派活 3 次：成功 1 · 失败 1 · 进行中 1", text)
+        self.assertIn("- 10:00–10:30 | completed | codex / Beta | Alpha 标题任务", text)
+
     def test_uri_normalizes_windows_separators(self):
         from summary_core import orca
 

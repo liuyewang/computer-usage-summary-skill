@@ -399,8 +399,8 @@ def _worker_rows(path):
             + (" LEFT JOIN worker_dock_facts f ON f.dispatch_id = d.id" if dock else "")
         )
         return connection.execute(sql).fetchall()
-    except sqlite3.Error as error:
-        raise OrcaUnavailable("任务表结构变化") from error
+    except sqlite3.Error:
+        return None
     finally:
         connection.close()
 

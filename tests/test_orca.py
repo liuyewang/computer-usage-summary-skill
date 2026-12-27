@@ -590,6 +590,42 @@ class OrcaReviewTests(unittest.TestCase):
         self.assertIn("派活 3 次：成功 1 · 失败 1 · 进行中 1", text)
         self.assertIn("- 10:00–10:30 | completed | codex / Beta | Alpha 标题任务", text)
 
+    def test_worker_log_tolerates_malformed_options(self):
+        make_db(
+            self.db,
+            [
+                ("t1", "Alpha 坏 JSON 任务", utc_text(at(10)), utc_iso(at(10, 30))),
+                ("t2", "无关键词任务", utc_text(at(11)), utc_iso(at(11, 10))),
+            ],
+        )
+        connection = sqlite3.connect(self.db)
+        connection.execute(
+            "CREATE TABLE dispatch_contexts (id TEXT, task_id TEXT, status TEXT, failure_count INTEGER)"
+        )
+        connection.execute(
+            "CREATE TABLE worker_dispatches (dispatch_id TEXT, start_options TEXT)"
+        )
+        connection.executemany(
+            "INSERT INTO dispatch_contexts VALUES (?, ?, ?, ?)",
+            [("d1", "t1", "completed", 0), ("d2", "t2", "completed", 0)],
+        )
+        connection.executemany(
+            "INSERT INTO worker_dispatches VALUES (?, ?)",
+            [("d1", "not-json"), ("d2", None)],
+        )
+        connection.commit()
+        connection.close()
+        config = self.config()
+        config["orca_tasks"]["show_tasks"] = True
+        data = self.run_review(config, [(at(10), at(12, 30))], (at(10), at(12, 30)))
+        workers = data["orca_workers"]
+        self.assertIsNotNone(workers)
+        self.assertEqual(workers["summary"]["tasks"], 2)
+        for task in workers["tasks"]:
+            self.assertEqual(task["agent"], "unknown")
+            self.assertIsNone(task["model"])
+        self.assertEqual(workers["tasks"][0]["project"], "Alpha")
+
     def test_uri_normalizes_windows_separators(self):
         from summary_core import orca
 

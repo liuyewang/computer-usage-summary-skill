@@ -4,6 +4,10 @@ This is a privacy-safe product and validation log. It records decisions and
 feedback themes, never ActivityWatch events, window titles, URLs, account
 names, local paths, or behavioral telemetry.
 
+## 2026-12-27 - v1.9.1 Worker-table robustness
+
+- `orca._worker_rows` now returns `None` (skip the AI 协作 section) when the worker tables exist but cannot be queried (schema drift), instead of failing the whole Orca step with a warning; malformed or `null` `start_options` fall back to `agent = unknown`, `model = null`. Test: `test_worker_log_tolerates_malformed_options`. 115 tests OK.
+
 ## 2026-12-27 - v1.9.0 Orca worker identity and AI collaboration section
 
 - Reads Orca executor info: `dispatch_contexts` + `worker_dispatches.start_options` (`agent`, `worktree`, `launch` fallbacks) + optional `worker_dock_facts.model`. Per-task `agent` (codex / kimi / hermes / grok / unknown) and `model`.

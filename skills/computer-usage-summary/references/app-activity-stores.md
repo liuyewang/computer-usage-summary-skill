@@ -18,7 +18,7 @@ A foreground app's window title is always just the app's own name (agent orchest
 Desktop agent orchestrator (Orca):
 
 - `~/Library/Application Support/orca/orchestration.db`
-  - `tasks(id, run_id, parent_id, task_title, display_name, spec, status, deps, result, created_at, completed_at)` — `created_at` is UTC text `YYYY-MM-DD HH:MM:SS`, `completed_at` ISO `...Z`. Group with `date(created_at,'+8 hours')`; classify by keyword in `task_title`/`display_name`.
+  - `tasks(id, run_id, parent_id, task_title, display_name, spec, status, deps, result, created_at, completed_at)` — the skill reads only `task_title`/`display_name`/`created_at`/`completed_at` (never `spec`/`result`). `created_at` is UTC text `YYYY-MM-DD HH:MM:SS`, `completed_at` ISO `...Z`. Group with `date(created_at,'+8 hours')`; classify by keyword in `task_title`/`display_name`.
   - `runs(id, objective, created_at)` — one row per initiative (objective = initiative name).
 - `~/Library/Application Support/orca/agent-session-domain.db` (large): `journal_items` holds 100k+ rows and ~180 distinct `session_id`; use only `count(*)` / min-max `turn_completed_at` (epoch ms) as corroboration — do not dump content.
 - `~/.orca/` holds hooks, bot credentials and google tokens — not needed for activity breakdown.

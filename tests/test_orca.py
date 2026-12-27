@@ -177,6 +177,22 @@ class OrcaReviewTests(unittest.TestCase):
         self.assertIn("Orca 归因", text)
         self.assertNotIn("TASKCANARY", text)
 
+    def test_orca_block_outside_task_windows_is_marked_waiting(self):
+        make_db(
+            self.db,
+            [("t1", "Alpha 晚上任务", utc_text(at(11)), utc_iso(at(11, 10)))],
+        )
+        data = self.run_review(
+            self.config(), [(at(10), at(10, 30))], (at(10), at(10, 30))
+        )
+        stats = data["orca_attribution"]
+        self.assertEqual(stats["covered_seconds"], 0)
+        self.assertEqual(stats["projects"], {BUCKET: 30.0})
+        orca_rows = [row for row in data["ledger"] if "–" in str(row[0])]
+        self.assertEqual(len(orca_rows), 1)
+        self.assertEqual(orca_rows[0][3], "看板/等待")
+        self.assertEqual(orca_rows[0][1], "Orca")
+
     def test_orca_rows_classified_by_project(self):
         make_db(
             self.db,
@@ -393,13 +409,13 @@ class OrcaReviewTests(unittest.TestCase):
         self.assertNotIn("spec mentions", dumped)
         self.assertNotIn("定稿", dumped)
 
-    def test_spec_used_when_title_has_no_unique_match(self):
+    def test_title_only_mapping_ignores_spec(self):
         make_db(
             self.db,
             [
                 (
                     "t1",
-                    "定稿：填入正式双语样本",
+                    "Beta 定稿：填入正式双语样本",
                     utc_text(at(10)),
                     utc_iso(at(10, 30)),
                     "项目域名 beta.example.com 交付说明",
@@ -416,7 +432,7 @@ class OrcaReviewTests(unittest.TestCase):
                     "无项目词",
                     utc_text(at(12)),
                     utc_iso(at(12, 10)),
-                    "Orca 侧核验",
+                    "Alpha 侧核验",
                 ),
             ],
         )
@@ -430,6 +446,7 @@ class OrcaReviewTests(unittest.TestCase):
         dumped = json.dumps(data, ensure_ascii=False)
         self.assertNotIn("beta.example.com", dumped)
         self.assertNotIn("同时涉及", dumped)
+        self.assertEqual(stats["mapped_seconds"], 1800)
 
     def test_config_validation(self):
         self.assertIsNone(orca.parse_config(None))
@@ -500,6 +517,16 @@ class OrcaReviewTests(unittest.TestCase):
         self.assertIn("failed ✗", text)
         self.assertIn("进行中", text)
         self.assertNotIn("New messages", text)
+
+    def test_uri_normalizes_windows_separators(self):
+        from summary_core import orca
+
+        uri = orca._uri("C:\\Users\\a b\\orca\\orchestration.db")
+        self.assertTrue(uri.startswith("file:"))
+        self.assertNotIn("\\", uri)
+        self.assertIn("a%20b", uri)
+        self.assertTrue(uri.endswith("?mode=ro"))
+        self.assertIn("orchestration.db", uri)
 
     def test_doctor_reports_orca_store(self):
         home = self.folder

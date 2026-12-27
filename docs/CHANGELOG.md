@@ -4,6 +4,12 @@ This is a privacy-safe product and validation log. It records decisions and
 feedback themes, never ActivityWatch events, window titles, URLs, account
 names, local paths, or behavioral telemetry.
 
+## 2026-12-26 - v1.8.1 Review-readiness fixes
+
+- Review feedback (S7): `summary_core/orca.py` no longer reads the `tasks.spec` column at all — only `task_title`/`display_name`/`created_at`/`completed_at` (matches the documented read scope). Registered or placeholder terms replace real project names in shipped docs and code examples (`ledger.py`, `matter.py`, `references/skillhub.md`, `references/maintenance.md`, `README.zh-CN.md`); two-character gist whitelist keeps only `热榜`.
+- Windows: the read-only SQLite URI is built from a forward-slash absolute path (`_uri()`) so `file:` URIs work with drive letters and spaces; fixes the doctor `orca` check (and attribution) on Windows CI.
+- Orca ledger rows that do not overlap any task-window second are now 判定 `看板/等待` instead of `任务匹配` (block `orca_covered_seconds` from `orca.covered_spans`); only blocks overlapping a task window stay `任务匹配`. Tests: 113 OK.
+
 ## 2026-12-26 - v1.8.0 Waiting time no longer inflates a project
 
 - Orca foreground time outside task windows (dashboard/waiting) now stays in the `Orca（数字CEO）` bucket instead of being assigned to the day's largest mapped project. This removes the distortion where adding project keywords could flip the "main project" and push 2+ hours of waiting time onto it.

@@ -226,6 +226,8 @@ def build_review(args, start, end, zone, cache=None):
             else:
                 orca_result = orca.attribute(orca_foreground, orca_tasks)
     orca_spans = orca_result["spans"] if orca_result else None
+    if orca_result:
+        orca.annotate_covered(patterns["blocks"], orca_result.get("covered_spans"))
     orca_task_log = None
     if orca_setting and orca_setting["enabled"] and orca_setting.get("show_tasks"):
         try:

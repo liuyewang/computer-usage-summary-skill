@@ -9,7 +9,6 @@ import datetime as dt
 import os
 import re
 import sqlite3
-import unicodedata
 import urllib.parse
 from collections import Counter
 
@@ -49,10 +48,16 @@ def parse_config(value):
     return {"enabled": True, "db": os.path.expanduser(path.strip()), "show_tasks": show_tasks}
 
 
+def _uri(path):
+    """SQLite URI for a read-only local file (POSIX and Windows separators)."""
+    text = os.path.abspath(path).replace("\\", "/")
+    return "file:" + urllib.parse.quote(text, safe="/:") + "?mode=ro"
+
+
 def _connect(path):
     if not os.path.isfile(path):
         raise OrcaUnavailable("任务库不存在")
-    uri = "file:" + urllib.parse.quote(os.path.abspath(path)) + "?mode=ro"
+    uri = _uri(path)
     try:
         connection = sqlite3.connect(uri, uri=True, timeout=3.0)
         connection.execute("PRAGMA query_only = ON")
@@ -75,22 +80,13 @@ def task_rows(path):
     connection = _connect(path)
     try:
         return connection.execute(
-            "SELECT coalesce(task_title, display_name), created_at, completed_at, spec"
+            "SELECT coalesce(task_title, display_name), created_at, completed_at"
             " FROM tasks"
         ).fetchall()
     except sqlite3.Error as error:
         raise OrcaUnavailable("任务表结构变化") from error
     finally:
         connection.close()
-
-
-def _spec_text(spec):
-    """Normalize spec for in-memory matching without URL redaction (stays local)."""
-    if not isinstance(spec, str):
-        return None
-    text = unicodedata.normalize("NFKC", spec[:4000])
-    text = "".join(c for c in text if unicodedata.category(c) != "Cf")
-    return " ".join(text.split())
 
 
 def _unique_project(text, markers, normalize=True):
@@ -112,7 +108,7 @@ def load_tasks(path, start, end, terms, safe):
 
     markers = patterns(terms, safe)
     tasks = []
-    for title, created, completed, spec in task_rows(path):
+    for title, created, completed in task_rows(path):
         if not isinstance(created, str) or not isinstance(completed, str):
             continue
         try:
@@ -126,8 +122,6 @@ def load_tasks(path, start, end, terms, safe):
         if closed <= opened or opened >= end or closed <= start:
             continue
         project = _unique_project(title, markers)
-        if project is None:
-            project = _unique_project(_spec_text(spec), markers, normalize=False)
         tasks.append((opened, closed, project))
     return tasks
 
@@ -192,8 +186,14 @@ def attribute(spans, tasks):
         totals[target] += seconds
         output.append((first, second, target))
     total = sum(totals.values())
+    covered_spans = merge_intervals(
+        (first, second)
+        for first, second, _seconds, _label, inside in pieces
+        if inside
+    )
     return {
         "spans": output,
+        "covered_spans": covered_spans,
         "summary": {
             "total_seconds": round(total, 3),
             "covered_seconds": round(covered, 3),
@@ -209,6 +209,20 @@ def attribute(spans, tasks):
             },
         },
     }
+
+
+def annotate_covered(blocks, covered_spans):
+    """Attach block['orca_covered_seconds'] = overlap with task-window seconds."""
+    if not covered_spans:
+        return
+    for block in blocks:
+        left, right = (dt.datetime.fromisoformat(block[k]) for k in ("start", "end"))
+        seconds = 0.0
+        for first, second in covered_spans:
+            if first < right and second > left:
+                seconds += (min(right, second) - max(left, first)).total_seconds()
+        if seconds > 0:
+            block["orca_covered_seconds"] = round(seconds, 3)
 
 
 def _task_log_rows(path):

@@ -111,6 +111,7 @@ def groups(report):
                 "topic_seconds": 0.0,
                 "topic_projects": [],
                 "orca_seconds": Counter(),
+                "orca_covered_seconds": 0.0,
             }
             result.append(group)
         group["end"] = b
@@ -135,6 +136,7 @@ def groups(report):
                 group["orca_seconds"][label(name)] += matched
             except ValueError:
                 continue
+        group["orca_covered_seconds"] += block.get("orca_covered_seconds") or 0.0
         for name, matched in block.get("title_seconds", {}).items():
             duration(matched)
             group["title_seconds"][label(name)] += matched
@@ -261,7 +263,11 @@ def rows_for(report):
                 basis = "—"
         else:
             if orca_row:
-                basis = "任务匹配"
+                basis = (
+                    "任务匹配"
+                    if block.get("orca_covered_seconds", 0) > 0
+                    else "看板/等待"
+                )
             elif names and project_share(block) >= 0.2:
                 basis = "标题匹配"
             elif names:
@@ -344,7 +350,7 @@ def rows_for(report):
         "归因范围",
         "非网页浏览行按标题匹配；网页浏览行「事项」命中项目名或关键词时计入对应项目，未命中不计"
         + (
-            "；Orca 行按本地 Orca 任务窗口匹配，事项写任务归到的项目（如 映稿）；看板/等待与未映射任务时间归 Orca（数字CEO），不摊到具体项目"
+            "；Orca 行按本地 Orca 任务窗口匹配，事项写任务归到的项目（如 示例项目）；看板/等待与未映射任务时间归 Orca（数字CEO），不摊到具体项目"
             if orca_on
             else ""
         ),

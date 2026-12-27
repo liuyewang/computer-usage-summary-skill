@@ -4,6 +4,10 @@ This is a privacy-safe product and validation log. It records decisions and
 feedback themes, never ActivityWatch events, window titles, URLs, account
 names, local paths, or behavioral telemetry.
 
+## 2026-12-26 - v1.8.2 Windows CI fix
+
+- The doctor Orca test mocked `expanduser` by replacing every `~` in a path, which mangled Windows short temp paths (`RUNNER~1`) and made the Orca store look missing; the mock now expands only a leading `~`. No product behaviour change beyond v1.8.1.
+
 ## 2026-12-26 - v1.8.1 Review-readiness fixes
 
 - Review feedback (S7): `summary_core/orca.py` no longer reads the `tasks.spec` column at all — only `task_title`/`display_name`/`created_at`/`completed_at` (matches the documented read scope). Registered or placeholder terms replace real project names in shipped docs and code examples (`ledger.py`, `matter.py`, `references/skillhub.md`, `references/maintenance.md`, `README.zh-CN.md`); two-character gist whitelist keeps only `热榜`.

@@ -565,7 +565,7 @@ class OrcaReviewTests(unittest.TestCase):
             mock.patch.object(
                 doctor.os.path,
                 "expanduser",
-                side_effect=lambda value: value.replace("~", str(home)),
+                side_effect=lambda value: str(home) + value[1:] if value.startswith("~") else value,
             ),
         ):
             data = doctor.collect(now=now, requested_zone="Asia/Shanghai")
@@ -584,7 +584,7 @@ class OrcaReviewTests(unittest.TestCase):
             mock.patch.object(
                 doctor.os.path,
                 "expanduser",
-                side_effect=lambda value: value.replace("~", str(home)),
+                side_effect=lambda value: str(home) + value[1:] if value.startswith("~") else value,
             ),
         ):
             data = doctor.collect(now=now, requested_zone="Asia/Shanghai")

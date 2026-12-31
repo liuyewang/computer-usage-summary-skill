@@ -1,6 +1,6 @@
 {
   "code": "computer-usage-summary",
-  "version": "1.11.1",
+  "version": "1.11.2",
   "type": "skill",
   "displayName": "电脑使用复盘",
   "description": "Local ActivityWatch reviews. Optional Feishu metadata reads and individually approved sheet exports.",
@@ -19,7 +19,7 @@
     "默认隐藏窗口标题，飞书逐页预览并本人确认"
   ],
   "dependsOn": [],
-  "changelog": "1.11.1 Local analysis, title minimization, interactive approval per sheet.",
+  "changelog": "1.11.2 Local analysis, title minimization, interactive approval per sheet.",
   "license": "MIT",
   "permissions": {
     "network": [

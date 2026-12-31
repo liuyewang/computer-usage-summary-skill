@@ -4,6 +4,12 @@ This is a privacy-safe product and validation log. It records decisions and
 feedback themes, never ActivityWatch events, window titles, URLs, account
 names, local paths, or behavioral telemetry.
 
+## 2026-12-31 - v1.11.2 Portable release checks
+
+Use explicit UTF-8 and universal newlines in Windows packaging tests.
+Include the local logo and a terminal rendering of the CLI help in the plugin manifest.
+Runtime privacy changes from 1.11.1 are unchanged.
+
 ## 2026-12-31 - v1.11.1 Public package security update
 
 - Removed external reporting and remote policy instructions. Restricted ActivityWatch networking, minimized title exposure and made setup user-only. Feishu requires fresh opt-in and exact per-sheet terminal approval.

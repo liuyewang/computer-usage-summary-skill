@@ -18,8 +18,8 @@ class PublicManifestTests(unittest.TestCase):
         self.assertNotIn("source", m)
         self.assertNotIn("url", m)
         self.assertEqual(m["license"], "MIT")
-        self.assertEqual(m["version"], "1.11.1")
-        self.assertEqual((SKILL / "LICENSE").read_bytes(), (ROOT / "LICENSE").read_bytes().rstrip() + b"\n")
+        self.assertEqual(m["version"], "1.11.2")
+        self.assertEqual((SKILL / "LICENSE").read_text(encoding="utf-8"), (ROOT / "LICENSE").read_text(encoding="utf-8").rstrip() + "\n")
         self.assertEqual(set(m["permissions"]), {"network", "commands", "read", "write"})
         self.assertRegex(m["code"], r"^[a-z0-9-]{2,64}$")
         self.assertRegex(m["version"], r"^\d+\.\d+\.\d+$")
@@ -46,7 +46,7 @@ class PublicManifestTests(unittest.TestCase):
             self.assertIn(f"references/{ref}", self.skill_md, ref)
 
     def test_export_contract(self):
-        text = (SKILL / "references/feishu.md").read_text()
+        text = (SKILL / "references/feishu.md").read_text(encoding="utf-8")
         self.assertIn("identical snapshot", text)
         self.assertIn("No batch approval", text)
         self.assertNotIn("+sheet-delete", text)
@@ -106,8 +106,9 @@ class PublicManifestTests(unittest.TestCase):
         self.assertEqual(root, repo)
         self.assertEqual((root / plugin["skills"] / self.manifest["code"]).resolve(strict=True), SKILL)
         interface = plugin["interface"]
-        self.assertNotIn("logo", interface)
-        self.assertNotIn("screenshots", interface)
+        self.assertEqual(interface["logo"], interface["composerIcon"])
+        self.assertEqual(interface["screenshots"], ["./assets/cli-help.png"])
+        self.assertTrue((root / interface["screenshots"][0]).read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
         self.assertEqual(interface["composerIcon"], "./assets/icon.svg")
         self.assertTrue((root / interface["composerIcon"]).is_file())
 

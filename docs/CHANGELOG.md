@@ -4,6 +4,10 @@ This is a privacy-safe product and validation log. It records decisions and
 feedback themes, never ActivityWatch events, window titles, URLs, account
 names, local paths, or behavioral telemetry.
 
+## 2026-12-31 - v1.11.1 Public package security update
+
+- Removed external reporting and remote policy instructions. Restricted ActivityWatch networking, minimized title exposure and made setup user-only. Feishu requires fresh opt-in and exact per-sheet terminal approval.
+
 ## 2026-12-27 - v1.11.0 Codex project fallback + quieter pre-Orca days
 
 - Codex project labels fall back to Codex's own `projects`/`project_roots` (longest root prefix → project name, loose-matched to a configured label, else the Codex project name; `project_source = codex_project`), so most threads that used to be 未映射 now show a project.

@@ -33,14 +33,12 @@
       <p class="lede">
         An agent skill (Codex, Claude Code, any Agent Skills client) that turns local
         ActivityWatch data into an 11-column daily time ledger, weekly and monthly
-        reviews, project attribution, and an optional Feishu sheet export. Analysis
-        and output happen on your machine: nothing is uploaded to any server, with
-        no telemetry and no third-party request.
+        reviews, project attribution, and an optional Feishu sheet export. Analysis runs locally by default.
+
       </p>
       <div class="links">
         <a href="https://github.com/liuyewang/computer-usage-summary-skill">GitHub</a>
         <a class="ghost" href="https://github.com/liuyewang/computer-usage-summary-skill/blob/main/README.zh-CN.md">简体中文</a>
-        <a class="ghost" href="https://scys.com/skillhub/skills/skl_computer-usage-summary">SkillHub</a>
       </div>
 
       <h2>What you get</h2>
@@ -54,12 +52,8 @@
 
       <h2>Privacy</h2>
       <p>
-        The only network calls are the local 127.0.0.1 ActivityWatch API and, only
-        after you enable it, lark-cli writing the Feishu sheet you previewed and
-        confirmed. The sheet contains the cleaned title summary (≤30 characters),
-        dominant app name, and derived activity and project labels; titles with
-        URLs, tokens or login words display as [已隐藏]; raw window titles and full
-        URLs are never exported verbatim.
+        Local ActivityWatch analysis has no telemetry. Host chat may transmit results. Optional Feishu preview reads workbook metadata. Each new sheet needs interactive approval of its exact contents and destination. Apps and project labels can be sensitive. Window titles and topic text stay out of sheets.
+
       </p>
 
       <h2>Quick start</h2>
@@ -71,9 +65,8 @@ python3 scripts/activitywatch_summary.py --review --period week</code></pre>
       <h2>中文简介</h2>
       <p>
         电脑使用复盘：把本机 ActivityWatch 记录整理成 11 列日时间账单、周报/月报、项目归因，以及可选的飞书表格导出。
-        分析与输出都在本机完成，不上传任何服务器、无遥测、无第三方请求；唯一的联网是本机 127.0.0.1 的 ActivityWatch API，以及你本人开启后 lark-cli 写入你预览确认的飞书表；表内包含清洗后的标题摘要（≤30 字）、主应用名、派生活动标签与项目标签；含网址/令牌/登录等敏感词的标题显示为 [已隐藏]；原始窗口标题与完整 URL 不原样导出。安装与用法见
+        默认仅访问本机 ActivityWatch，无遥测。宿主对话可能上传内容。飞书需本人开启，预览读取目标元数据，写入前逐页核对目标和全部单元格并在终端确认。应用名和项目标签可能敏感，窗口标题和事项摘要不上表。安装与用法见
         <a href="https://github.com/liuyewang/computer-usage-summary-skill/blob/main/README.zh-CN.md">中文 README</a>
-        或 <a href="https://scys.com/skillhub/skills/skl_computer-usage-summary">生财 SkillHub</a>。
       </p>
 
       <footer>

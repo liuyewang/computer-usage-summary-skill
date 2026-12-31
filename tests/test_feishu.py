@@ -85,6 +85,63 @@ class FeishuTests(unittest.TestCase):
         self.run_cli.return_value = self.meta
         return feishu.process(self.report)
 
+    def test_token_alone_is_not_consent(self):
+        self.enable()
+        token = self.preview()["confirm"]
+        with mock.patch("builtins.open", side_effect=OSError):
+            self.assertRaises(ValueError, feishu.process, self.report, token)
+        self.assertTrue(all("+workbook-info" in c.args[0] for c in self.run_cli.call_args_list))
+
+    def test_weekly_free_text_must_not_pass(self):
+        self.enable()
+        self.run_cli.return_value = self.meta
+        for field in ("=1+1", "password example", "https://outside.invalid"):
+            report = self.week_report()
+            report["days"][0]["focus"] = field
+            self.assertRaises(ValueError, feishu.process, report)
+        self.run_cli.assert_not_called()
+
+    def test_sensitive_project_blocked_before_metadata(self):
+        self.enable()
+        self.run_cli.return_value = self.meta
+        self.report["title_projects"] = [{"project": "Bearer example", "foreground_seconds": 30}]
+        self.assertRaises(ValueError, feishu.process, self.report)
+        self.run_cli.assert_not_called()
+
+    def test_no_title_gists_leave_local_ledger(self):
+        block = self.report["patterns"]["blocks"][0]
+        block.update(matter="Private Meeting", matter_seconds=20, end="2025-02-03T10:10:00+08:00")
+        self.assertIn("Private Meeting", str(feishu.rows_for(self.report)))
+        self.assertNotIn("Private Meeting", str(feishu.draft_rows(self.report)))
+
+    def test_interactive_exact_approval(self):
+        for answer in ("YES", "WRITE old", "WRITE current"):
+            inp, out = io.StringIO(answer + "\n"), io.StringIO()
+            inp.isatty = out.isatty = lambda: True
+            args = ("example", "https://example.feishu.cn/sheets/Example123",
+                    {"name": "test", "data": [["row content"]]}, "current")
+            with mock.patch("builtins.open", side_effect=[contextlib.nullcontext(inp), contextlib.nullcontext(out)]):
+                if answer == "WRITE current":
+                    feishu.approve_write(*args)
+                else:
+                    self.assertRaises(ValueError, feishu.approve_write, *args)
+            self.assertIn("row content", out.getvalue())
+            self.assertIn(feishu.target_id(args[1]), out.getvalue())
+            self.assertNotIn("Example123", out.getvalue())
+
+    def test_target_and_snapshot_guards(self):
+        for url in ("http://example.feishu.cn/sheets/Example", "https://example.feishu.cn.invalid/sheets/Example",
+                    "https://example.feishu.cn/sheets/Example/other"):
+            with self.assertRaises(ValueError):
+                feishu.validated_target({"lark_profile": "example", "workbook_url": url})
+        self.enable()
+        token = self.preview()["confirm"]
+        self.report["evidence"] = []
+        with mock.patch.object(feishu, "approve_write") as approve:
+            self.assertRaises(ValueError, feishu.process, self.report, token)
+            approve.assert_not_called()
+        self.assertTrue(all("+workbook-info" in c.args[0] for c in self.run_cli.call_args_list))
+
     def test_disabled_refusal_and_revocation(self):
         self.assertRaises(ValueError, feishu.process, self.report, "old")
         self.assertRaises(ValueError, self.enable, "no")
@@ -100,7 +157,8 @@ class FeishuTests(unittest.TestCase):
         self.assertRaises(ValueError, feishu.process, self.report, token)
         self.assertEqual(self.run_cli.call_count, 1)
 
-    def test_preview_no_sensitive_fields_and_confirmed_write(self):
+    @mock.patch.object(feishu, "approve_write")
+    def test_preview_no_sensitive_fields_and_confirmed_write(self, approval):
         self.enable()
         draft = self.preview()
         self.assertEqual(draft["sheet"], "2月3")
@@ -112,6 +170,9 @@ class FeishuTests(unittest.TestCase):
             self.reply({"sheets": [{"name": "2月3", "data": draft["preview"]}]}),
         ]
         self.assertTrue(feishu.process(self.report, draft["confirm"])["verified"])
+        approval.assert_called_once()
+        self.assertEqual(approval.call_args.args[2]["data"], draft["preview"])
+        self.assertEqual(approval.call_args.args[3], draft["confirm"])
         cmd = self.run_cli.call_args_list[-2]
         self.assertEqual(cmd.args[0][-2:], ["--sheets", "-"])
         self.assertNotIn("ignored", str(cmd))
@@ -153,14 +214,16 @@ class FeishuTests(unittest.TestCase):
         )
         self.run_cli.assert_not_called()
 
-    def test_uncertain_writes_never_retry(self):
+    @mock.patch.object(feishu, "approve_write")
+    def test_uncertain_writes_never_retry(self, approval):
         self.enable()
         token = self.preview()["confirm"]
         self.run_cli.side_effect = [self.meta, subprocess.TimeoutExpired("fake", 1)]
         self.assertRaises(ValueError, feishu.process, self.report, token)
         self.assertEqual(self.run_cli.call_count, 3)
 
-    def test_stale_rows_fail_verification(self):
+    @mock.patch.object(feishu, "approve_write")
+    def test_stale_rows_fail_verification(self, approval):
         self.enable()
         draft = self.preview()
         rows = draft["preview"] + [["stale"]]
@@ -338,7 +401,8 @@ class FeishuTests(unittest.TestCase):
             rows[4][1], "已归因 00:00:00（占活跃 0%）；最投入项目 无明确项目"
         )
 
-    def test_week_preview_confirm_and_readback(self):
+    @mock.patch.object(feishu, "approve_write")
+    def test_week_preview_confirm_and_readback(self, approval):
         report = self.week_report()
         self.enable()
         self.run_cli.return_value = self.meta
@@ -356,6 +420,9 @@ class FeishuTests(unittest.TestCase):
         result = feishu.process(report, draft["confirm"])
         self.assertTrue(result["verified"])
         self.assertEqual(result["rows"], 16)
+        approval.assert_called_once()
+        self.assertEqual(approval.call_args.args[2]["data"], draft["preview"])
+        self.assertEqual(approval.call_args.args[3], draft["confirm"])
         cmd = self.run_cli.call_args_list[-2]
         payload = json.loads(cmd.kwargs["input"])["sheets"][0]
         self.assertEqual(payload["name"], "2月3-9")

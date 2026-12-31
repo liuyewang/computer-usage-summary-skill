@@ -62,7 +62,8 @@ class DoctorTests(unittest.TestCase):
         self.assertFalse(data["ok"])
         steps = " ".join(data["next_steps"])
         self.assertIn("activitywatch/releases/tag/v0.14.4", steps)
-        self.assertIn("open -a ActivityWatch", steps)
+        self.assertIn("启动采集前须单独确认", steps)
+        self.assertNotIn("open -a", steps)
         self.assertIn("辅助功能", steps)
         text = doctor.render(data)
         self.assertIn("结论：未通过", text)
@@ -73,7 +74,8 @@ class DoctorTests(unittest.TestCase):
         data = self.collect(fake_get(buckets(STALE)))
         self.assertFalse(data["ok"])
         self.assertIn("超过 10 分钟未更新", doctor.render(data))
-        self.assertIn("open -a ActivityWatch", " ".join(data["next_steps"]))
+        self.assertIn("重启监测器须单独确认", " ".join(data["next_steps"]))
+        self.assertNotIn("open -a", doctor.render(data))
 
     def test_missing_bucket_fails(self):
         data = self.collect(fake_get(buckets(kinds=("currentwindow",))))

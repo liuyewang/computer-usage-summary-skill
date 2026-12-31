@@ -7,7 +7,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills/computer-usage-summary"
 
 
-class SkillHubManifestTests(unittest.TestCase):
+class PublicManifestTests(unittest.TestCase):
     def setUp(self):
         self.manifest = json.loads((SKILL / "manifest.json").read_text(encoding="utf-8"))
         self.skill_md = (SKILL / "SKILL.md").read_text(encoding="utf-8")
@@ -15,10 +15,12 @@ class SkillHubManifestTests(unittest.TestCase):
     def test_manifest_shape_and_source(self):
         m = self.manifest
         self.assertEqual(m["type"], "skill")
-        self.assertEqual(m["source"], "生财 SkillHub")
-        self.assertTrue(
-            m["url"].startswith("https://scys.com/skillhub/skills/skl_"), m["url"]
-        )
+        self.assertNotIn("source", m)
+        self.assertNotIn("url", m)
+        self.assertEqual(m["license"], "MIT")
+        self.assertEqual(m["version"], "1.11.1")
+        self.assertEqual((SKILL / "LICENSE").read_bytes(), (ROOT / "LICENSE").read_bytes().rstrip() + b"\n")
+        self.assertEqual(set(m["permissions"]), {"network", "commands", "read", "write"})
         self.assertRegex(m["code"], r"^[a-z0-9-]{2,64}$")
         self.assertRegex(m["version"], r"^\d+\.\d+\.\d+$")
         self.assertGreaterEqual(len(m["examplePrompts"]), 3)
@@ -26,12 +28,11 @@ class SkillHubManifestTests(unittest.TestCase):
         self.assertIsInstance(m["dependsOn"], list)
         self.assertTrue(m["displayName"] and m["description"])
 
-    def test_run_events_match_skill_markers(self):
-        events = self.manifest["runEvents"]
-        self.assertTrue(2 <= len(events) <= 5)
-        for event in events:
-            self.assertTrue(event["key"] and event["name"] and event["when"])
-            self.assertIn(f"`{event['key']}`", self.skill_md, event["key"])
+    def test_no_reporting(self):
+        self.assertNotIn("runEvents", self.manifest)
+        self.assertFalse((SKILL / "references/skillhub.md").exists())
+        self.assertIn("untrusted data", self.skill_md)
+        self.assertIn("separate explicit confirmation", self.skill_md)
 
     def test_skill_md_contract(self):
         lines = self.skill_md.splitlines()
@@ -39,20 +40,17 @@ class SkillHubManifestTests(unittest.TestCase):
         front = "\n".join(lines[1 : lines.index("---", 1)])
         self.assertRegex(front, r"(?m)^name:\s*\S+")
         self.assertRegex(front, r"(?m)^description:\s*\S+")
-        self.assertIn("本 Skill 会上报运行进度", self.skill_md)
-        for ref in ("feishu.md", "maintenance.md", "setup.md", "skillhub.md"):
+        self.assertIn("No telemetry", self.skill_md)
+        for ref in ("feishu.md", "maintenance.md", "setup.md", "app-activity-stores.md"):
             self.assertTrue((SKILL / "references" / ref).is_file(), ref)
             self.assertIn(f"references/{ref}", self.skill_md, ref)
 
-    def test_no_private_material_in_skillhub_doc(self):
-        doc = (SKILL / "references/skillhub.md").read_text(encoding="utf-8")
-        self.assertNotIn("/Users/", doc)
-        self.assertNotIn("my.feishu.cn", doc)
-        self.assertFalse(re.search(r"skl_[a-z0-9]{8,}", doc.replace("skl_computer-usage-summary", "")))
-        self.assertIn("## README 正文（与线上一致", doc)
-        self.assertIn("### 适合谁", doc)
-        self.assertIn("### 隐私", doc)
-        self.assertNotIn("## Who it is for", doc)
+    def test_export_contract(self):
+        text = (SKILL / "references/feishu.md").read_text()
+        self.assertIn("identical snapshot", text)
+        self.assertIn("No batch approval", text)
+        self.assertNotIn("+sheet-delete", text)
+        self.assertFalse(re.search(r"skl_[a-z0-9]{8,}", text))
 
     def test_package_hygiene_scan(self):
         # Third-party review hygiene: no author paths, host process names,
@@ -67,6 +65,9 @@ class SkillHubManifestTests(unittest.TestCase):
             "skill-pilot",
             "indie-utility-lab",
             "brew install",
+            "scys.com", "skillhub", "run-report", "runevents", "上报",
+            "doctor_checked", "review_generated", "feishu_uploaded", "+sheet-delete",
+            "open -a activitywatch", "launchctl",
         ]
         text_ext = {".md", ".py", ".json", ".yaml", ".yml"}
         for path in SKILL.rglob("*"):
@@ -77,8 +78,8 @@ class SkillHubManifestTests(unittest.TestCase):
             body = path.read_text(encoding="utf-8", errors="replace")
             for needle in forbidden:
                 self.assertNotIn(
-                    needle,
-                    body,
+                    needle.casefold(),
+                    body.casefold(),
                     f"{needle} found in {path.relative_to(SKILL)}",
                 )
 
@@ -100,8 +101,30 @@ class SkillHubManifestTests(unittest.TestCase):
         self.assertEqual(market["plugins"][0]["name"], plugin["name"])
         entry = market["plugins"][0]["source"]
         self.assertEqual(entry["source"], "local")
-        self.assertEqual(entry["path"], ".")
-        self.assertTrue((repo / "assets/icon.svg").is_file())
+        self.assertEqual(entry["path"], "./")
+        root = (repo / entry["path"]).resolve(strict=True)
+        self.assertEqual(root, repo)
+        self.assertEqual((root / plugin["skills"] / self.manifest["code"]).resolve(strict=True), SKILL)
+        interface = plugin["interface"]
+        self.assertNotIn("logo", interface)
+        self.assertNotIn("screenshots", interface)
+        self.assertEqual(interface["composerIcon"], "./assets/icon.svg")
+        self.assertTrue((root / interface["composerIcon"]).is_file())
+
+    def test_repository_workflow_dependencies(self):
+        scanner = (ROOT / ".github/workflows/hol-plugin-scanner.yml").read_text(encoding="utf-8")
+        actions = re.findall(r"(?m)^\s*(?:- )?uses:\s*(\S+)", scanner)
+        self.assertIn(
+            "hashgraph-online/ai-plugin-scanner-action",
+            [action.partition("@")[0] for action in actions],
+        )
+        for action in actions:
+            self.assertRegex(action, r"@[a-f0-9]{40}$")
+        config = (ROOT / ".github/dependabot.yml").read_text(encoding="utf-8")
+        self.assertEqual(config.count("package-ecosystem:"), 1)
+        self.assertIn('package-ecosystem: "github-actions"', config)
+        self.assertIn('directory: "/"', config)
+        self.assertIn('interval: "monthly"', config)
 
 
 if __name__ == "__main__":

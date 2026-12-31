@@ -12,11 +12,7 @@ English | [简体中文](README.zh-CN.md)
 A privacy-first agent skill (Codex, Claude Code, or any Agent Skills client) that
 turns local [ActivityWatch](https://activitywatch.net/) data into an 11-column
 daily time ledger, weekly and monthly reviews, project time attribution, and an
-optional Feishu sheet export. Analysis and output happen on your machine:
-nothing is uploaded to any server, there is no telemetry and no third-party
-request. The only network calls are the local ActivityWatch API
-(`127.0.0.1:5600`) and, if you enable it yourself, lark-cli writing the Feishu
-sheet you previewed and confirmed.
+optional Feishu sheet export. Local ActivityWatch analysis has no telemetry. Host chat may transmit results. Optional Feishu preview reads workbook metadata. Each new sheet needs interactive approval of its exact contents and destination. Apps and project labels can be sensitive. Window titles and topic text stay out of sheets.
 
 ## What you get
 
@@ -49,10 +45,6 @@ sheet you previewed and confirmed.
   HEAD commits and dated progress headings from authorized folders only.
 
 ## Install
-
-### SkillHub (Chinese platform)
-
-https://scys.com/skillhub/skills/skl_computer-usage-summary
 
 ### skills.sh / any Agent Skills client
 
@@ -135,14 +127,7 @@ files.
 
 ## Privacy
 
-Read [PRIVACY.md](PRIVACY.md). In short: analysis and output happen on your
-machine — nothing is uploaded to any server, with no telemetry and no
-third-party request; the only network calls are the local `127.0.0.1`
-ActivityWatch API and, after you enable it, lark-cli writing the Feishu sheet
-you previewed and confirmed. The sheet contains the cleaned title summary (≤30
-characters), dominant app name, and derived activity and project labels; titles
-with URLs, tokens or login words display as `[已隐藏]`; raw window titles and
-full URLs are never exported verbatim.
+Read [PRIVACY.md](PRIVACY.md). Local ActivityWatch analysis has no telemetry. Host chat may transmit results. Optional Feishu preview reads workbook metadata. Each new sheet needs interactive approval of its exact contents and destination. Apps and project labels can be sensitive. Window titles and topic text stay out of sheets.
 
 ## Limitations
 
